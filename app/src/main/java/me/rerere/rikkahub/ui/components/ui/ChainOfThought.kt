@@ -1,6 +1,12 @@
 package me.rerere.rikkahub.ui.components.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,13 +46,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import me.rerere.hugeicons.HugeIcons
@@ -55,6 +65,7 @@ import me.rerere.hugeicons.stroke.ArrowUp01
 import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Sparkles
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.datastore.ChainOfThoughtStyle
 
 /**
  * 以时间线/步骤卡片的形式展示一组思考过程。
@@ -81,94 +92,184 @@ fun <T> ChainOfThought(
     defaultExpanded: Boolean = true,
     collapsedVisibleCount: Int = 2,
     collapsedAdaptiveWidth: Boolean = false,
+    style: ChainOfThoughtStyle = ChainOfThoughtStyle.CARD,
+    collapsedSummary: (@Composable () -> Unit)? = null,
     content: @Composable ChainOfThoughtScope.(T) -> Unit
 ) {
     var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
-    val canCollapse = steps.size > 1
+    val isText = style == ChainOfThoughtStyle.TEXT
+    val canCollapse = if (isText) steps.size > collapsedVisibleCount else steps.size > 1
+    val summary = collapsedSummary.takeIf { isText }
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
 
-    Card(
-        modifier = modifier,
-        colors = cardColors,
-        shape = AppShapes.CardLarge,
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .animateContentSize(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val visibleSteps = if (expanded || !canCollapse) {
-                steps
-            } else {
-                emptyList()
-            }
-
-            // 显示展开/折叠按钮（统一在顶部）
-            if (canCollapse) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable { expanded = !expanded }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.width(18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (expanded) {
-                                Icons.Rounded.KeyboardArrowUp
-                            } else {
-                                Icons.Rounded.KeyboardArrowDown
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                    Text(
-                        modifier = Modifier.padding(start = 8.dp),
-                        text = if (expanded) {
-                            stringResource(R.string.a11y_collapse)
-                        } else {
-                            stringResource(R.string.a11y_expand)
-                        },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.secondary,
+    val stepList: @Composable (List<T>) -> Unit = { items ->
+        Column {
+            items.fastForEachIndexed { index, step ->
+                val isFirst = index == 0
+                val isLast = index == items.lastIndex
+                val scope = remember(isFirst, isLast, lineColor, style) {
+                    ChainOfThoughtScopeImpl(
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        lineColor = lineColor,
+                        style = style,
                     )
                 }
-            }
-
-            val lineColor = MaterialTheme.colorScheme.outlineVariant
-            // 每个步骤只绘制自己的连线分段并在节点处留空，
-            // 避免使用离屏合成 + BlendMode.Clear（离屏层过大时部分设备会退化，节点区域被清成黑块）。
-            // 折叠时不要留下一个空的 Column，否则 spacedBy 会在底部多出 6dp，把“展开”顶偏。
-            if (visibleSteps.isNotEmpty()) {
-                Column {
-                    visibleSteps.fastForEachIndexed { index, step ->
-                        val isFirst = index == 0
-                        val isLast = index == visibleSteps.lastIndex
-                        val scope = remember(isFirst, isLast, lineColor) {
-                            ChainOfThoughtScopeImpl(
-                                isFirst = isFirst,
-                                isLast = isLast,
-                                lineColor = lineColor,
-                            )
-                        }
-                        scope.content(step)
-                    }
-                }
+                scope.content(step)
             }
         }
     }
+
+    val body: @Composable () -> Unit = {
+        if (summary != null) {
+            ChainOfThoughtSummaryHeader(
+                expanded = expanded,
+                onClick = if (canCollapse) {
+                    { expanded = !expanded }
+                } else {
+                    null
+                },
+                summary = summary,
+            )
+        } else if (canCollapse) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable { expanded = !expanded }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.width(if (isText) 20.dp else 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (expanded) {
+                            Icons.Rounded.KeyboardArrowUp
+                        } else {
+                            Icons.Rounded.KeyboardArrowDown
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Text(
+                    modifier = Modifier.padding(start = 8.dp),
+                    text = if (expanded) {
+                        stringResource(R.string.a11y_collapse)
+                    } else {
+                        stringResource(R.string.a11y_expand)
+                    },
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+        }
+
+        when (style) {
+            ChainOfThoughtStyle.CARD -> {
+                val visibleSteps = if (expanded || !canCollapse) steps else emptyList()
+                if (visibleSteps.isNotEmpty()) {
+                    stepList(visibleSteps)
+                }
+            }
+
+            ChainOfThoughtStyle.TEXT -> {
+                val hiddenSteps = if (canCollapse) steps.dropLast(collapsedVisibleCount) else emptyList()
+                val pinnedSteps = if (canCollapse) steps.takeLast(collapsedVisibleCount) else steps
+                AnimatedVisibility(
+                    visible = expanded && hiddenSteps.isNotEmpty(),
+                    enter = expandVertically(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        expandFrom = Alignment.Top,
+                    ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = shrinkVertically(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        shrinkTowards = Alignment.Top,
+                    ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                ) {
+                    stepList(hiddenSteps)
+                }
+                stepList(pinnedSteps)
+            }
+        }
+    }
+
+    when (style) {
+        ChainOfThoughtStyle.CARD -> Card(
+            modifier = modifier,
+            colors = cardColors,
+            shape = AppShapes.CardLarge,
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .animateContentSize(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                    ),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                body()
+            }
+        }
+
+        ChainOfThoughtStyle.TEXT -> Column(modifier = modifier) {
+            body()
+        }
+    }
+}
+
+private val ChainOfThoughtStyle.iconColumnWidth: Dp
+    get() = when (this) {
+        ChainOfThoughtStyle.CARD -> 24.dp
+        ChainOfThoughtStyle.TEXT -> 20.dp
+    }
+
+@Composable
+private fun ChainOfThoughtSummaryHeader(
+    expanded: Boolean,
+    onClick: (() -> Unit)?,
+    summary: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 4.dp)
+            .padding(end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f, fill = false)) {
+            summary()
+        }
+        if (onClick != null) {
+            RotatingChevron(expanded = expanded)
+        }
+    }
+}
+
+@Composable
+private fun RotatingChevron(expanded: Boolean) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    )
+    Icon(
+        imageVector = HugeIcons.ArrowRight01,
+        contentDescription = null,
+        modifier = Modifier
+            .size(14.dp)
+            .rotate(rotation),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**
@@ -178,6 +279,9 @@ fun <T> ChainOfThought(
  * 并复用统一的时间线布局与交互行为。
  */
 interface ChainOfThoughtScope {
+    /** 当前展示样式，步骤组件据此选择文字样式和颜色，见 [stepLabelTextStyle] 等辅助函数 */
+    val style: ChainOfThoughtStyle
+
     /**
      * 声明一个非受控步骤，由组件内部管理展开/折叠状态。
      *
@@ -227,10 +331,59 @@ interface ChainOfThoughtScope {
     )
 }
 
+/** 步骤标题的文字样式：卡片样式为加粗的 bodyMedium，文本样式为常规字重 bodyMedium */
+val ChainOfThoughtScope.stepLabelTextStyle: TextStyle
+    @Composable get() = when (style) {
+        ChainOfThoughtStyle.CARD -> MaterialTheme.typography.titleSmall
+        ChainOfThoughtStyle.TEXT -> MaterialTheme.typography.bodyMedium
+    }
+
+/** 步骤标题的最大行数，文本样式只显示一行 */
+val ChainOfThoughtScope.stepLabelMaxLines: Int
+    get() = when (style) {
+        ChainOfThoughtStyle.CARD -> 2
+        ChainOfThoughtStyle.TEXT -> 1
+    }
+
+/** 步骤标题及附加信息的颜色；只有文本样式会把失败步骤标红 */
+@Composable
+fun ChainOfThoughtScope.stepLabelColor(failed: Boolean = false): Color = when (style) {
+    ChainOfThoughtStyle.CARD -> MaterialTheme.colorScheme.onSurfaceVariant
+    ChainOfThoughtStyle.TEXT -> if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/** 步骤图标着色；只有文本样式会把失败步骤标红 */
+@Composable
+fun ChainOfThoughtScope.stepIconTint(
+    cardTint: Color = LocalContentColor.current.copy(alpha = 0.7f),
+    failed: Boolean = false,
+): Color = when (style) {
+    ChainOfThoughtStyle.CARD -> cardTint
+    ChainOfThoughtStyle.TEXT -> if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/** 文本样式下把纯文本展开内容放进浅色圆角块，卡片样式直接展示 */
+@Composable
+fun ChainOfThoughtScope.StepContentBlock(content: @Composable () -> Unit) {
+    when (style) {
+        ChainOfThoughtStyle.CARD -> content()
+        ChainOfThoughtStyle.TEXT -> Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            content()
+        }
+    }
+}
+
 private class ChainOfThoughtScopeImpl(
     private val isFirst: Boolean,
     private val isLast: Boolean,
     private val lineColor: Color,
+    override val style: ChainOfThoughtStyle,
 ) : ChainOfThoughtScope {
     @Composable
     override fun ChainOfThoughtStep(
@@ -292,6 +445,19 @@ private class ChainOfThoughtScopeImpl(
         contentVisible: Boolean,
         content: @Composable (() -> Unit)?,
     ) {
+        if (style == ChainOfThoughtStyle.TEXT) {
+            TextStepContent(
+                icon = icon,
+                label = label,
+                extra = extra,
+                onClick = onClick,
+                expanded = expanded,
+                onExpandedChange = onExpandedChange,
+                contentVisible = contentVisible,
+                content = content,
+            )
+            return
+        }
         val hasContent = content != null
         val rowModifier = Modifier
             .fillMaxWidth()
@@ -408,6 +574,109 @@ private class ChainOfThoughtScopeImpl(
                                 )
                         )
                     }
+                }
+            }
+        }
+    }
+
+    /** 文本样式：图标 + 文字 + 紧跟在文字后面的箭头，步骤之间不画连线，展开内容左侧带一条竖线 */
+    @Composable
+    private fun TextStepContent(
+        icon: @Composable (() -> Unit)?,
+        label: @Composable () -> Unit,
+        extra: (@Composable () -> Unit)?,
+        onClick: (() -> Unit)?,
+        expanded: Boolean,
+        onExpandedChange: (Boolean) -> Unit,
+        contentVisible: Boolean,
+        content: (@Composable () -> Unit)?,
+    ) {
+        val hasContent = content != null
+        val showContent = contentVisible && hasContent
+        val iconColumnWidth = style.iconColumnWidth
+
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (onClick != null) {
+                            Modifier
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable { onClick() }
+                        } else if (hasContent) {
+                            Modifier
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable { onExpandedChange(!expanded) }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(vertical = 4.dp)
+                    .padding(end = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.size(iconColumnWidth),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (icon != null) {
+                        Box(
+                            modifier = Modifier.size(16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            icon()
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    label()
+                }
+
+                if (extra != null) {
+                    extra()
+                }
+
+                if (onClick != null || hasContent) {
+                    RotatingChevron(expanded = onClick == null && expanded)
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showContent,
+                enter = expandVertically(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    expandFrom = Alignment.Top,
+                ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    shrinkTowards = Alignment.Top,
+                ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .drawBehind {
+                            val x = (iconColumnWidth / 2).toPx()
+                            drawLine(
+                                color = lineColor,
+                                start = Offset(x, 0f),
+                                end = Offset(x, size.height),
+                                strokeWidth = 1.dp.toPx(),
+                            )
+                        }
+                        .padding(start = iconColumnWidth + 8.dp, top = 2.dp, bottom = 8.dp)
+                ) {
+                    content?.invoke()
                 }
             }
         }
