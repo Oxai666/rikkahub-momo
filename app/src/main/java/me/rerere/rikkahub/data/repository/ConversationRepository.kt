@@ -33,6 +33,7 @@ import me.rerere.rikkahub.data.db.fts.MessageSearchSort
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.MessageNode
+import me.rerere.rikkahub.data.model.computePreview
 import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.rikkahub.utils.replaceLoneSurrogates
 import me.rerere.rikkahub.utils.splitSqliteMergedSurrogates
@@ -97,6 +98,24 @@ class ConversationRepository(
             enablePlaceholders = false
         ),
         pagingSourceFactory = { conversationDAO.getConversationsOfAssistantPaging(assistantId.toString()) }
+    ).flow.map { pagingData ->
+        pagingData.map { entity ->
+            conversationSummaryToConversation(entity)
+        }
+    }
+
+    /** 不分助手、不分文件夹的全部会话，IM 模式的会话列表用 */
+    fun getAllConversationsPaging(
+        sortOrder: ConversationSortOrder = ConversationSortOrder.UPDATE_TIME,
+    ): Flow<PagingData<Conversation>> = Pager(
+        config = PagingConfig(
+            pageSize = PAGE_SIZE,
+            initialLoadSize = INITIAL_LOAD_SIZE,
+            enablePlaceholders = false
+        ),
+        pagingSourceFactory = {
+            conversationDAO.getAllPaging(sortByCreateTime = sortOrder == ConversationSortOrder.CREATE_TIME)
+        }
     ).flow.map { pagingData ->
         pagingData.map { entity ->
             conversationSummaryToConversation(entity)
@@ -470,6 +489,7 @@ class ConversationRepository(
             workspaceIdOverride = conversation.workspaceIdOverride?.toString() ?: "",
             toolScopeOverride = conversation.toolScopeOverride
                 ?.let { runCatching { JsonInstant.encodeToString(it) }.getOrNull() } ?: "[]",
+            preview = conversation.computePreview().replaceLoneSurrogates(),
         )
     }
 
@@ -498,6 +518,7 @@ class ConversationRepository(
                 .ifEmpty { "[]" }
                 .let { runCatching { JsonInstant.decodeFromString<List<String>>(it) }.getOrNull() }
                 ?.takeIf { it.isNotEmpty() },
+            preview = conversationEntity.preview,
         )
     }
 
@@ -579,6 +600,7 @@ class ConversationRepository(
             updateAt = Instant.ofEpochMilli(entity.updateAt),
             messageNodes = emptyList(),
             folderId = entity.folderId.ifEmpty { null }?.let { Uuid.parse(it) },
+            preview = entity.preview,
         )
     }
 
@@ -670,6 +692,7 @@ data class LightConversationEntity(
     val createAt: Long,
     val updateAt: Long,
     val folderId: String = "",
+    val preview: String = "",
 )
 
 data class ConversationPageResult(

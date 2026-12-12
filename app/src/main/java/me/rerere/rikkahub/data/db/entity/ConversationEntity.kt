@@ -40,4 +40,7 @@ data class ConversationEntity(
     /** 会话级工具白名单（JSON 数组，只减不增）。空数组 = 不裁剪。 */
     @ColumnInfo("tool_scope_override", defaultValue = "[]")
     val toolScopeOverride: String = "[]",
+    // 最后一条消息的摘要，保存会话时从消息里算出来，会话列表直接读它，不用加载消息
+    @ColumnInfo("preview", defaultValue = "")
+    val preview: String = "",
 )
