@@ -324,7 +324,6 @@ class RouteActivity : ComponentActivity() {
                 LocalTTSState provides tts,
                 LocalASRState provides asr,
             ) {
-                TTSController()
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -653,6 +652,7 @@ class RouteActivity : ComponentActivity() {
                             }
                         }
                     )
+                    TTSController(modifier = Modifier.matchParentSize())
                     AnimatedVisibility(
                         visible = migrationState is MigrationState.Migrating,
                         enter = fadeIn(),
