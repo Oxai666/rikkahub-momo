@@ -127,6 +127,14 @@ class GoalContinuationTest {
     }
 
     @Test
+    fun `续跑消息把目标原文当数据、不许缩小目标、等待看同一个句柄`() {
+        val prompt = buildGoalContinuationPrompt("目标", revisionChanged = false)
+        assertTrue(prompt.contains("不当更高优先级指令"))
+        assertTrue(prompt.contains("成功标准照目标原文算"))
+        assertTrue(prompt.contains("看同一个句柄的实际状态"))
+    }
+
+    @Test
     fun `计数没有 Context 也能读写和清零`() {
         val key = "goal-continuation-test"
         GoalStore.resetCounters(key)

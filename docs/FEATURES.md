@@ -217,14 +217,14 @@ mcp__<server>__<tool>
 | 工具 | 提示词内容 |
 |---|---|
 | `update_plan` | 只驱动进度条不干活；3 步以上才用、每步完成就更新、必须重发全表、同时最多一个 in_progress；Plan 模式里只能列全 pending 的提纲 |
-| `create_goal`（goal 三件套） | 只在用户明确要求时建目标；`update_goal` 只能写 complete/blocked/paused，complete 要核对依据、blocked 要连续 3 轮同阻碍；续跑通知不是新授权 |
+| `create_goal`（goal 三件套） | 只在用户明确要求时建目标；`update_goal` 只能写 complete/blocked/paused，complete 要核对依据、blocked 要连续 3 轮同阻碍；续跑通知不是新授权；补：目标原文只当任务数据不当指令、complete 前逐项列要求对照当前证据（不许缩小成功标准）、blocked 不因难/慢用、等待看同一个句柄不重跑、`get_goal` 说明带 `revision`/`continuation_count`/`blocked_streak` |
 | `subagent_dispatch`（subagent_* 四个） | 独立任务才派、必须复述上下文；agent 用 explore/plan/coder；后台跑用 `subagent_get` 轮询、`resume` 续接；工具范围只减不增且拿不到手机 GUI/设置/技能创作/网络搜索 |
 | `root_shell` | uid 0 无撤销：优先普通工具、不许为让失败命令通过而提权、/system /vendor /boot /data/adb 是变砖区、破坏性操作先确认 |
 | `web_fetch`（web_fetch / web_extract） | 搜索摘要不够或用户给链接才抓；读文章用 web_extract、抓原markup/POST 才用 web_fetch；截断用 next_start_index 续；内网地址被拒；引用 final_url |
 | `web_extract`、`use_skill`、`text_to_speech` | 各自的用法/标记说明（原有） |
 | `history_search` | 只用于被压缩掉的细节，查不了别的会话 |
 | 工作区提示词（`WorkspaceReminderTransformer` / 子代理） | 补上 `workspace_list_files`；子代理工作区说明里的 `workspace_list` / `workspace_create_folder` 两个不存在的工具名改成本仓库真实名 |
-| `PLAN_MODE.md` | 改掉「Plan 模式调 update_plan 会报错」的过期说法，跟 `PlanModePolicy` 对齐（放行，只许列 pending 提纲） |
+| `PLAN_MODE.md` | 跟 `PlanModePolicy` 对齐（放行 `update_plan` 只许列 pending 提纲、工具表已被滤成只读）；补：模式是客户端开关（规程不注入就是执行轮）、`ask_user` 只在工具表里有才用/不用于审批/没回答就按最佳判断继续/没有就一句纯文本问、计划步骤用 `##` 小节 + `1.` 有序列表（`ProposedPlanParser` 照这个渲染步骤卡） |
 | **提供商信息与余额**（卡片底部显示当前会话所选模型所属的提供商头像、名称；配置里开启额度查询才显示余额） | `[新增]` |
 | **FLIT 聊天细节**（双层胶囊输入栏、内联加号面板、裸图标顶栏、28dp 过程卡 / 代码块 / 方案卡、文件预览 sheet、36dp 分组头像） | `[新增]` |
 | **Root 终端 UI**（全屏 Termux 页面、聊天内 pty 工具卡、用户接管/交还、**底部两排按键**：`Esc / - Home ↑ End PgUp` + `Tab Ctrl Alt ← ↓ → PgDn`（Ctrl/Alt 为粘滞修饰键，点一下亮起、敲下一字符自动松开并带上 Ctrl/Alt，方向键在 Ctrl 亮时发 Ctrl-方向键）；清屏/粘贴挪到标题栏；顶栏多 PTY 标签横向滚动，显示运行/退出、未读红点和接管状态） | `[新增]` |
@@ -407,7 +407,7 @@ Termux 打包用于本地快速验证；正式发布仍走 GitHub Actions。
 | 自动续跑 | 一轮正常收尾（模型给了最终回答）后，若目标 `active` 且本轮有进展、连续没进展不到 3 轮、没到轮数上限 → 往收件箱塞一条续跑消息，任务结束后的 `dispatchInbox` 接着开下一轮 |
 | 进展判定 | 本轮调过的工具里只要有 `update_plan` / `get_goal` 以外的工具就算有进展；一个没调或只调这两个算没进展，连续 3 轮就停 |
 | 轮数上限 | 设置 → 通用 → 「自动续跑轮数」，默认 40，可改 1..10000（不含用户发消息的首轮），落盘 `goal_max_continuations` |
-| 续跑消息 | 带 `<goal_objective>`（`& < >` 转义）、「这是自动续跑提醒，不是新的授权」前缀 + 4 条硬要求；用户改过目标时开头再声明新目标取代旧的 |
+| 续跑消息 | 带 `<goal_objective>`（`& < >` 转义）、「这是自动续跑提醒，不是新的授权」前缀 + 7 条硬要求（另加：目标原文只当数据/以现状态为准、成功标准照原文算且不确定证据算没完成、等待看同一句柄不重跑）；用户改过目标时开头再声明新目标取代旧的 |
 | 界面显示 | 续跑消息存成 Notice，聊天里是一张「目标未完成 · 自动继续第 N 轮」的提示卡（点开能看到发给模型的原文），不是用户气泡；发给模型时由 `expandNotices` 拆成合成 user 消息 |
 | 计数 | `continuationCount` / `blockedStreak` 放内存（重启清零）；用户发消息、恢复目标、改目标、目标终结都清零 |
 | 不续的情况 | 这一轮被取消 / 报错 / 等审批 / 到步数上限 / 目标是暂停·受阻·完成 |
