@@ -37,7 +37,12 @@ import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.db.migrations.Migration_16_17
 import me.rerere.rikkahub.data.db.migrations.Migration_22_23
 import me.rerere.rikkahub.data.db.migrations.Migration_28_29
+import me.rerere.rikkahub.data.db.migrations.Migration_37_38
 import me.rerere.rikkahub.data.db.migrations.Migration_8_9
+import me.rerere.rikkahub.scheduled.db.ScheduledTaskDao
+import me.rerere.rikkahub.scheduled.db.ScheduledTaskEntity
+import me.rerere.rikkahub.scheduled.db.ScheduledTaskRunDao
+import me.rerere.rikkahub.scheduled.db.ScheduledTaskRunEntity
 import me.rerere.rikkahub.utils.JsonInstant
 
 @Database(
@@ -57,6 +62,8 @@ import me.rerere.rikkahub.utils.JsonInstant
         TranslationHistoryEntity::class,
         UsageRecordEntity::class,
         AgentRun::class,
+        ScheduledTaskEntity::class,
+        ScheduledTaskRunEntity::class,
     ],
     version = 38,
     autoMigrations = [
@@ -86,7 +93,7 @@ import me.rerere.rikkahub.utils.JsonInstant
         AutoMigration(from = 31, to = 32),
         AutoMigration(from = 33, to = 34),
         AutoMigration(from = 36, to = 37),
-        AutoMigration(from = 37, to = 38),
+        AutoMigration(from = 37, to = 38, spec = Migration_37_38::class),
     ]
 )
 @TypeConverters(TokenUsageConverter::class)
@@ -116,6 +123,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun usageRecordDao(): UsageRecordDAO
 
     abstract fun agentRunDao(): AgentRunDao
+
+    abstract fun scheduledTaskDao(): ScheduledTaskDao
+
+    abstract fun scheduledTaskRunDao(): ScheduledTaskRunDao
 }
 
 object TokenUsageConverter {

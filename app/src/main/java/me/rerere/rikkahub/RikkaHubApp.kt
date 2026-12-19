@@ -113,6 +113,18 @@ class RikkaHubApp : Application() {
             modules(appModule, viewModelModule, dataSourceModule, repositoryModule)
         }
         this.createNotificationChannel()
+        // 定时任务：收掉进程被杀时留在 running 的运行记录，并把闹钟按现在的时间重排一遍
+        // （只排后面的，不补跑错过的）
+        runCatching {
+            val appScope: AppScope = get()
+            val scheduledTasks: me.rerere.rikkahub.scheduled.ScheduledTaskRepository = get()
+            appScope.launch(Dispatchers.IO) {
+                runCatching { scheduledTasks.interruptStaleRuns() }
+                    .onFailure { Log.w(TAG, "interruptStaleScheduledRuns failed", it) }
+                runCatching { scheduledTasks.rescheduleAll() }
+                    .onFailure { Log.w(TAG, "rescheduleScheduledTasks failed", it) }
+            }
+        }.onFailure { Log.w(TAG, "startScheduledTasks failed", it) }
         // set cursor window size to 32MB
         DatabaseUtil.setCursorWindowSize(32 * 1024 * 1024)
 

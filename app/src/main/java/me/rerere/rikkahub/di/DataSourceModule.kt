@@ -134,6 +134,14 @@ val dataSourceModule = module {
     }
 
     single {
+        get<AppDatabase>().scheduledTaskDao()
+    }
+
+    single {
+        get<AppDatabase>().scheduledTaskRunDao()
+    }
+
+    single {
         UsageRecorder(dao = get(), scope = get<AppScope>())
     }
 

@@ -2551,4 +2551,39 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_provider_page_price_currency">货币</string>
   <string name="setting_provider_page_price_cny">人民币 ¥</string>
   <string name="setting_provider_page_price_usd">美元 $</string>
+
+  <!-- 定时任务 -->
+  <string name="setting_page_scheduled_tasks">定时任务</string>
+  <string name="setting_page_scheduled_tasks_desc">到点往会话里发一条消息，每天或某个时间跑一次</string>
+  <string name="scheduled_tasks_title">定时任务</string>
+  <string name="scheduled_tasks_add">新建任务</string>
+  <string name="scheduled_tasks_empty">还没有定时任务，点右上角 + 新建一个</string>
+  <string name="scheduled_tasks_run_now">立即运行</string>
+  <string name="scheduled_tasks_edit">编辑</string>
+  <string name="scheduled_tasks_delete">删除</string>
+  <string name="scheduled_tasks_cancel">取消</string>
+  <string name="scheduled_tasks_delete_title">删除这条任务？</string>
+  <string name="scheduled_tasks_delete_message">%1$s 会连同运行记录一起删掉。</string>
+  <string name="scheduled_tasks_unnamed">未命名</string>
+  <string name="scheduled_tasks_exact_alarm_hint">系统没给「精确闹钟」权限，任务可能会晚一点触发；去系统设置里允许后就能准点跑。</string>
+  <string name="scheduled_tasks_exact_alarm_grant">去授权</string>
+  <string name="scheduled_task_editor_title_new">新建定时任务</string>
+  <string name="scheduled_task_editor_title_edit">编辑定时任务</string>
+  <string name="scheduled_task_name">名字</string>
+  <string name="scheduled_task_prompt">要发送的内容</string>
+  <string name="scheduled_task_assistant">助手</string>
+  <string name="scheduled_task_mode">发到</string>
+  <string name="scheduled_task_mode_new_chat">新对话</string>
+  <string name="scheduled_task_mode_follow_up">接续会话</string>
+  <string name="scheduled_task_pick_conversation">选一个会话</string>
+  <string name="scheduled_task_repeat">重复</string>
+  <string name="scheduled_task_repeat_daily">每天</string>
+  <string name="scheduled_task_repeat_weekdays">工作日</string>
+  <string name="scheduled_task_repeat_custom">自定义</string>
+  <string name="scheduled_task_repeat_once">一次</string>
+  <string name="scheduled_task_pick_date">选日期</string>
+  <string name="scheduled_task_time">时间</string>
+  <string name="scheduled_task_enabled">启用</string>
+  <string name="scheduled_task_save">保存</string>
+  <string name="scheduled_task_pick_assistant">选择助手</string>
 </resources>

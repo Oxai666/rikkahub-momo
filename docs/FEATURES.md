@@ -252,6 +252,26 @@ mcp__<server>__<tool>
 
 ---
 
+## 十五、定时任务
+
+参照 Kelivo 的定时任务重做（原来那套事件驱动的自动化工作流没人用，已整个删掉）。到点往会话里发一条消息，跟用户自己发一样走正常的一轮生成。
+
+| 能力 | 说明 |
+|---|---|
+| 任务字段 | 名字、要发的内容（≤32000 字）、助手、发到哪（新对话 / 接续已有会话）、时间 HH:mm、重复（每天 / 工作日 / 自定义星期 / 一次日期）、启用开关 |
+| 调度 | AlarmManager `setExactAndAllowWhileIdle`；Android 12+ 没给「精确闹钟」权限时退回 `setAndAllowWhileIdle`，列表页顶部提示去授权 |
+| 生效日期 | `startDate` / `endDate` 校验里有，界面暂未暴露；`onceDate` 跑完即 `exhausted` |
+| 执行 | 新对话：按助手建会话（标题=任务名）→ 发消息 → 等这一轮结束（10 分钟上限）→ 记回复预览；接续会话：往那个会话发 |
+| 运行记录 | `scheduled_task_runs`，每任务留最近 20 条（状态 / 开始时间 / 会话 / 预览 / 错误码）；`running` 掉在进程被杀后启动时收成 `interrupted` |
+| 失败码 | `assistant_missing` / `conversation_missing` / `awaiting_approval`（工具审批没人批）/ `execution_timeout` / `no_output` / `process_terminated` |
+| 重排时机 | App 启动、开机、应用更新、改系统时间 / 时区、精确闹钟授权变化；错过的那几次不补跑 |
+| 时区 | 设备本地墙上时间；夏令时重叠只跑一次、跳过的时刻顺延（跟 Kelivo 的 ScheduleTime 一致） |
+| 立即运行 | 列表页「立即运行」不改计划，只多一条运行记录 |
+| 数据库 | v38：`AutoMigration(37,38, spec = Migration_37_38)` drop 掉 `workflows` / `workflow_runs`，新建 `scheduled_tasks` / `scheduled_task_runs` |
+| 未做（相对 Kelivo） | 提前预生成提示词、`regenerate` 模式、模型覆盖（跟随助手）、自定义完成通知文案（复用现有「生成完成」通知） |
+
+---
+
 ## 十六、安全与凭据
 
 | 能力 | 说明 |
@@ -296,7 +316,6 @@ mcp__<server>__<tool>
 
 未合：
 
-- IM 模式首页与会话预览数据库迁移（需要单独的 37→38 迁移）
 - 用量详情底部 Sheet（与现有上下文卡片重叠）
 - 思考链文本样式、默认隐藏模型图标/名称、左滑对话地图、无障碍文案
 - 按需求保留 AiHubMix、随想AI网关，未应用官方两个移除提交

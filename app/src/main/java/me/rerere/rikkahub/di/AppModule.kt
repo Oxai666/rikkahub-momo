@@ -12,6 +12,9 @@ import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.event.AppEventBus
 import me.rerere.rikkahub.data.pty.RootPtySessionRegistry
 import me.rerere.rikkahub.phoneuse.PhoneUseManager
+import me.rerere.rikkahub.scheduled.ScheduledTaskRepository
+import me.rerere.rikkahub.scheduled.ScheduledTaskRunner
+import me.rerere.rikkahub.scheduled.ScheduledTaskScheduler
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.rikkahub.service.ChatFloatingTracker
 import me.rerere.rikkahub.service.ChatNotificationManager
@@ -58,6 +61,13 @@ val appModule = module {
     single {
         RootPtySessionRegistry(androidContext())
     }
+
+    // 定时任务：闹钟调度 + 仓库 + 到点执行那一轮
+    single { ScheduledTaskScheduler(androidContext()) }
+
+    single { ScheduledTaskRepository(get(), get(), get()) }
+
+    single { ScheduledTaskRunner(get(), get(), get(), get()) }
 
     single {
         LocalTools(

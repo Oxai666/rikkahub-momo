@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.di
 
+import me.rerere.rikkahub.scheduled.ui.ScheduledTasksViewModel
 import me.rerere.rikkahub.ui.pages.assistant.AssistantVM
 import me.rerere.rikkahub.ui.pages.assistant.detail.AssistantDetailVM
 import me.rerere.rikkahub.ui.pages.backup.BackupVM
@@ -117,6 +118,7 @@ val viewModelModule = module {
         )
     }
     viewModelOf(::FavoriteVM)
+    viewModelOf(::ScheduledTasksViewModel)
     viewModelOf(::SearchVM)
     viewModelOf(::StatsVM)
 }

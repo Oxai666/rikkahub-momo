@@ -2549,4 +2549,39 @@
   <string name="setting_provider_page_price_currency">Currency</string>
   <string name="setting_provider_page_price_cny">CNY (¥)</string>
   <string name="setting_provider_page_price_usd">USD ($)</string>
+
+  <!-- 定时任务 -->
+  <string name="setting_page_scheduled_tasks">Scheduled tasks</string>
+  <string name="setting_page_scheduled_tasks_desc">Send a message to a chat on time, every day or at a set time</string>
+  <string name="scheduled_tasks_title">Scheduled tasks</string>
+  <string name="scheduled_tasks_add">New task</string>
+  <string name="scheduled_tasks_empty">No scheduled tasks yet. Tap + to add one.</string>
+  <string name="scheduled_tasks_run_now">Run now</string>
+  <string name="scheduled_tasks_edit">Edit</string>
+  <string name="scheduled_tasks_delete">Delete</string>
+  <string name="scheduled_tasks_cancel">Cancel</string>
+  <string name="scheduled_tasks_delete_title">Delete task?</string>
+  <string name="scheduled_tasks_delete_message">%1$s will be deleted together with its run history.</string>
+  <string name="scheduled_tasks_unnamed">Untitled</string>
+  <string name="scheduled_tasks_exact_alarm_hint">Exact alarms are not allowed, so tasks may fire a little late. Allow exact alarms in system settings to make them fire on time.</string>
+  <string name="scheduled_tasks_exact_alarm_grant">Allow exact alarms</string>
+  <string name="scheduled_task_editor_title_new">New task</string>
+  <string name="scheduled_task_editor_title_edit">Edit task</string>
+  <string name="scheduled_task_name">Name</string>
+  <string name="scheduled_task_prompt">Message</string>
+  <string name="scheduled_task_assistant">Assistant</string>
+  <string name="scheduled_task_mode">Send to</string>
+  <string name="scheduled_task_mode_new_chat">New chat</string>
+  <string name="scheduled_task_mode_follow_up">Existing chat</string>
+  <string name="scheduled_task_pick_conversation">Choose a chat</string>
+  <string name="scheduled_task_repeat">Repeat</string>
+  <string name="scheduled_task_repeat_daily">Daily</string>
+  <string name="scheduled_task_repeat_weekdays">Weekdays</string>
+  <string name="scheduled_task_repeat_custom">Custom</string>
+  <string name="scheduled_task_repeat_once">Once</string>
+  <string name="scheduled_task_pick_date">Choose a date</string>
+  <string name="scheduled_task_time">Time</string>
+  <string name="scheduled_task_enabled">Enabled</string>
+  <string name="scheduled_task_save">Save</string>
+  <string name="scheduled_task_pick_assistant">Choose an assistant</string>
 </resources>
