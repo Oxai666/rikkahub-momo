@@ -195,7 +195,9 @@ fun AccessHeroCard(
                     )
                 }
             }
-            content?.invoke()
+            if (content != null) {
+                content()
+            }
             if (actionLabel != null && onAction != null) {
                 Button(
                     onClick = onAction,
