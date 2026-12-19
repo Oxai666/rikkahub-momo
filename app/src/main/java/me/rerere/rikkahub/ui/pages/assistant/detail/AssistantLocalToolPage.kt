@@ -354,12 +354,6 @@ private fun AssistantLocalToolContent(
                 description = R.string.assistant_page_local_tools_termux_desc,
             )
             toolItem(
-                option = LocalToolOption.Workflows,
-                icon = HugeIcons.Route01,
-                title = R.string.assistant_page_local_tools_workflows_title,
-                description = R.string.assistant_page_local_tools_workflows_desc,
-            )
-            toolItem(
                 option = LocalToolOption.SubAgents,
                 icon = HugeIcons.AiBrain01,
                 title = R.string.assistant_page_local_tools_sub_agents_title,

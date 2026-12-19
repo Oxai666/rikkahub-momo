@@ -2479,148 +2479,28 @@
   <string name="context_meter_mcp">MCP &amp; dynamic tools</string>
   <string name="context_meter_actual_usage">Last request: %1$s (cached %2$s)</string>
 
-  <string name="workflows_title">Workflows</string>
-  <string name="workflows_empty">No workflows yet. Tap New workflow, or ask the assistant to create one.</string>
-  <string name="workflows_run_now">Run now</string>
-  <string name="workflows_history">Run history</string>
-  <string name="workflows_no_history">No runs recorded yet.</string>
-  <string name="workflows_delete">Delete</string>
-  <string name="workflows_delete_title">Delete workflow?</string>
-  <string name="workflows_delete_message">This removes the workflow and its run history.</string>
 
-  <string name="setting_page_workflows">Workflows</string>
-  <string name="setting_page_workflows_desc">Event-driven automation: trigger, conditions, and tool actions.</string>
 
-  <string name="assistant_page_local_tools_workflows_title">Workflows</string>
-  <string name="assistant_page_local_tools_workflows_desc">Create event-driven workflows with triggers, conditions, and tool actions. Workflow actions run headless and require prior authorization.</string>
 
-  <string name="workflows_notification_access">Notification access is off. Notification-triggered workflows cannot fire.</string>
-  <string name="workflows_notification_access_action">Open notification access settings</string>
 
-  <string name="workflows_graph">Node graph · %1$d nodes / %2$d edges</string>
 
-  <string name="workflows_location_access">Location permission is off. Geofence workflows cannot fire.</string>
-  <string name="workflows_location_access_action">Grant location permission</string>
-  <string name="workflows_usage_access">Usage access is off. App-launched/closed workflows cannot fire.</string>
-  <string name="workflows_usage_access_action">Open usage access settings</string>
 
-  <string name="workflows_open_canvas">Open node canvas</string>
 
-  <string name="workflows_canvas_hint">Drag nodes · pinch to zoom · long-press to edit</string>
-  <string name="workflows_canvas_reset">Reset view</string>
-  <string name="workflows_canvas_add">Add node</string>
-  <string name="workflows_canvas_connect">Connect</string>
-  <string name="workflows_canvas_connecting">Pick target…</string>
-  <string name="workflows_canvas_layout">Auto layout</string>
-  <string name="workflows_canvas_edit">Edit</string>
-  <string name="workflows_canvas_delete">Delete</string>
-  <string name="workflows_canvas_empty">This workflow has no graph yet. Convert its linear actions or add a node.</string>
-  <string name="workflows_canvas_convert">Convert actions to nodes</string>
 
-  <string name="workflows_canvas_edges">Edges</string>
-  <string name="workflows_canvas_no_edges">No edges yet.</string>
-  <string name="workflows_canvas_condition">Condition</string>
-  <string name="workflows_canvas_done">Done</string>
 
-  <string name="workflows_canvas_undo">Undo</string>
-  <string name="workflows_canvas_redo">Redo</string>
 
-  <string name="workflows_create">New workflow</string>
-  <string name="workflows_create_name">Name</string>
-  <string name="workflows_create_manual">Manual</string>
-  <string name="workflows_create_daily">Daily</string>
-  <string name="workflows_create_time">Time (HH:mm)</string>
-  <string name="workflows_create_tool">Tool</string>
-  <string name="workflows_create_args">Args JSON</string>
-  <string name="workflows_create_confirm">Create</string>
 
-  <string name="workflows_edit">Edit workflow</string>
-  <string name="workflows_save">Save</string>
-  <string name="workflows_edit_description">Description</string>
-  <string name="workflows_edit_trigger">Trigger</string>
-  <string name="workflows_edit_actions">Actions</string>
-  <string name="workflows_edit_add_action">Add action</string>
-  <string name="workflows_edit_graph_notice">This workflow is in graph mode. Edit nodes in the canvas; trigger and name can still be changed here.</string>
 
-  <string name="workflow_trigger_manual">Manual</string>
-  <string name="workflow_trigger_daily_at">Every day %1$s</string>
-  <string name="workflow_trigger_cron">Cron %1$s</string>
-  <string name="workflow_trigger_wifi_connected">WiFi connected</string>
-  <string name="workflow_trigger_wifi_disconnected">WiFi disconnected</string>
-  <string name="workflow_trigger_bluetooth_connected">Bluetooth connected</string>
-  <string name="workflow_trigger_bluetooth_disconnected">Bluetooth disconnected</string>
-  <string name="workflow_trigger_headphones_plugged">Headphones plugged</string>
-  <string name="workflow_trigger_headphones_unplugged">Headphones unplugged</string>
-  <string name="workflow_trigger_power_connected">Charger connected</string>
-  <string name="workflow_trigger_power_disconnected">Charger disconnected</string>
-  <string name="workflow_trigger_battery_below">Battery below %1$d%%</string>
-  <string name="workflow_trigger_battery_above">Battery above %1$d%%</string>
-  <string name="workflow_trigger_geofence_enter">Enter geofence</string>
-  <string name="workflow_trigger_geofence_exit">Exit geofence</string>
-  <string name="workflow_trigger_app_launched">%1$s launched</string>
-  <string name="workflow_trigger_app_closed">%1$s closed</string>
-  <string name="workflow_trigger_notification">Notification received</string>
-  <string name="workflow_trigger_boot">Device booted</string>
-  <string name="workflow_trigger_screen_on">Screen on</string>
-  <string name="workflow_trigger_screen_off">Screen off</string>
-  <string name="workflow_node_action">Action</string>
-  <string name="workflow_node_condition">Condition</string>
-  <string name="workflow_node_logic">Logic</string>
-  <string name="workflow_node_extract">Extract</string>
-  <string name="workflow_node_trigger">Trigger</string>
-  <string name="workflow_condition_success">success</string>
-  <string name="workflow_condition_error">error</string>
-  <string name="workflow_condition_true">true</string>
-  <string name="workflow_condition_false">false</string>
-  <string name="workflow_field_name">Name</string>
-  <string name="workflow_field_tool">Tool</string>
-  <string name="workflow_field_args">Args JSON</string>
-  <string name="workflow_field_left">Left</string>
-  <string name="workflow_field_operator">Operator</string>
-  <string name="workflow_field_right">Right</string>
-  <string name="workflow_field_source">Source</string>
-  <string name="workflow_field_regex">Regex</string>
-  <string name="workflow_no_tool">No tool selected</string>
-  <string name="workflow_error_name">Name is required</string>
-  <string name="workflow_error_tool">Tool is required</string>
-  <string name="workflow_error_time">Time must be HH:mm</string>
-  <string name="workflow_error_json">Args must be a JSON object</string>
 
-  <string name="workflow_ok">OK</string>
 
-  <string name="workflow_field_threshold">Threshold %</string>
-  <string name="workflow_field_ssid_optional">SSID (optional)</string>
-  <string name="workflow_field_package_optional">Package (optional)</string>
-  <string name="workflow_field_text_optional">Text contains (optional)</string>
 
-  <string name="workflow_trigger_daily">Every day</string>
 
-  <string name="workflow_trigger_battery_below_short">Battery below</string>
-  <string name="workflow_trigger_battery_above_short">Battery above</string>
 
-  <string name="workflows_summary_trigger">Trigger</string>
-  <string name="workflows_summary_conditions">Conditions: %1$d (advanced conditions are edited via JSON)</string>
-  <string name="workflows_summary_actions">Actions</string>
 
-  <string name="workflows_summary_line">%1$s · %2$d steps</string>
-  <string name="workflow_status_success">Success</string>
-  <string name="workflow_status_failed">Failed</string>
-  <string name="workflow_status_skipped">Skipped</string>
 
-  <string name="workflows_edit_add_conversation_message">Add message action</string>
-  <string name="workflows_edit_pick_conversation">Pick a conversation</string>
-  <string name="workflows_edit_message">Message</string>
-  <string name="workflow_error_message_required">Message is required</string>
 
-  <string name="workflows_allow_background_send">Allow unattended sending</string>
-  <string name="workflows_allow_background_send_desc">Grant Always Allow for conversation_send_message so a scheduled workflow can send without a prompt.</string>
 
-  <string name="workflows_execution_assistant">Execution assistant</string>
-  <string name="workflows_no_workflow_assistant">No assistant has Workflows enabled</string>
-  <string name="workflows_change">Change</string>
 
-  <string name="workflows_edit_conditions">Conditions</string>
-  <string name="workflows_edit_add_condition">Add condition</string>
   <string name="condition_time_between">Time between</string>
   <string name="condition_after_sunset">After sunset</string>
   <string name="condition_before_sunrise">Before sunrise</string>
@@ -2645,8 +2525,6 @@
   <string name="condition_package">Package name</string>
   <string name="condition_no_parameters">No parameters</string>
 
-  <string name="workflows_list_never_run">Never run</string>
-  <string name="workflows_list_last_run">Last: %1$s · %2$s</string>
 
 
 

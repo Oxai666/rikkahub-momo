@@ -190,10 +190,6 @@ class ChatToolFactory(
                 )
             }
         }
-        // workflow_create 的 action 校验要看到本助手最终的工具表，包括 workspace/skill/MCP；
-        // LocalTools 只能看到它自己创建的那部分，因此这里把最终名单回填给它。
-        localTools.updateWorkflowKnownToolNames(tools.map { it.name })
-
         // 过长的输出存成文件让模型用 shell 按需读取；没有 shell 时模型读不到文件，只能原样返回。
         // 文件放在本机, 只有本地 Rootfs 挂载了 /tool_outputs, 远程工作区同样读不到
         val canReadToolOutputs = workspaceTools.isNotEmpty() &&

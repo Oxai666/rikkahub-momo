@@ -56,9 +56,13 @@ sealed class LocalToolOption {
     @SerialName("root_pty")
     data object RootPty : LocalToolOption()
 
-    /** workflows：LLM 通过 workflow_* 工具创建/管理事件驱动自动化。 */
+    /**
+     * 工作流已删除（改成设置页的定时任务）。这个值留着只为让旧配置里的
+     * "workflows" 还能解码，装配工具时不再认它。
+     */
     @Serializable
     @SerialName("workflows")
+    @Deprecated("工作流功能已删除")
     data object Workflows : LocalToolOption()
 
     /**

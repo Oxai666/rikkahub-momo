@@ -39,10 +39,6 @@ import me.rerere.rikkahub.data.db.migrations.Migration_22_23
 import me.rerere.rikkahub.data.db.migrations.Migration_28_29
 import me.rerere.rikkahub.data.db.migrations.Migration_8_9
 import me.rerere.rikkahub.utils.JsonInstant
-import me.rerere.rikkahub.workflow.db.WorkflowDao
-import me.rerere.rikkahub.workflow.db.WorkflowEntity
-import me.rerere.rikkahub.workflow.db.WorkflowRunDao
-import me.rerere.rikkahub.workflow.db.WorkflowRunEntity
 
 @Database(
     entities = [
@@ -61,10 +57,8 @@ import me.rerere.rikkahub.workflow.db.WorkflowRunEntity
         TranslationHistoryEntity::class,
         UsageRecordEntity::class,
         AgentRun::class,
-        WorkflowEntity::class,
-        WorkflowRunEntity::class,
     ],
-    version = 37,
+    version = 38,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -92,6 +86,7 @@ import me.rerere.rikkahub.workflow.db.WorkflowRunEntity
         AutoMigration(from = 31, to = 32),
         AutoMigration(from = 33, to = 34),
         AutoMigration(from = 36, to = 37),
+        AutoMigration(from = 37, to = 38),
     ]
 )
 @TypeConverters(TokenUsageConverter::class)
@@ -121,10 +116,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun usageRecordDao(): UsageRecordDAO
 
     abstract fun agentRunDao(): AgentRunDao
-
-    abstract fun workflowDao(): WorkflowDao
-
-    abstract fun workflowRunDao(): WorkflowRunDao
 }
 
 object TokenUsageConverter {

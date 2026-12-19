@@ -262,7 +262,7 @@ class SubAgentEngine(
      *   - [LocalTools] constructor takes [SubAgentEngine] (so subagent_dispatch can fire)
      *   - [SubAgentEngine] needs [ChatService] only at dispatch time (sendMessage), so
      *     eager constructor injection here would close the cycle.
-     * Same lazy-Koin pattern as [me.rerere.rikkahub.workflow.execution.WorkflowEngine.localTools].
+     * 和子代理工具装配同一套惰性 Koin 取依赖的写法。
      * Verified post-DI-fix — installed APK reaches MainActivity without crash.
      */
     private val chatService: ChatService by lazy {
@@ -306,7 +306,7 @@ class SubAgentEngine(
         request: SubAgentRequest,
     ): DispatchResult = withContext(Dispatchers.Default) {
         // Recursion guard: if the caller is in a headless context already (cron job /
-        // workflow / another sub-agent), reject. v1 does not allow nested sub-agents.
+        // 已经在 headless 运行里），拒绝。v1 不允许嵌套子代理。
         if (parentChatId != null) {
             val parentUuid = runCatching { Uuid.parse(parentChatId) }.getOrNull()
             if (parentUuid != null && HeadlessConversations.isHeadless(parentUuid)) {

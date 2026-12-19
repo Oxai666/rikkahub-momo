@@ -2481,148 +2481,28 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="context_meter_mcp">MCP 与动态工具</string>
   <string name="context_meter_actual_usage">最近请求：%1$s（缓存 %2$s）</string>
 
-  <string name="workflows_title">工作流</string>
-  <string name="workflows_empty">还没有工作流。点右下角新建，或让助手创建。</string>
-  <string name="workflows_run_now">立即运行</string>
-  <string name="workflows_history">运行历史</string>
-  <string name="workflows_no_history">还没有运行记录。</string>
-  <string name="workflows_delete">删除</string>
-  <string name="workflows_delete_title">删除工作流？</string>
-  <string name="workflows_delete_message">会删除工作流及其运行历史。</string>
 
-  <string name="setting_page_workflows">工作流</string>
-  <string name="setting_page_workflows_desc">事件驱动自动化：触发器、条件与工具动作。</string>
 
-  <string name="assistant_page_local_tools_workflows_title">工作流</string>
-  <string name="assistant_page_local_tools_workflows_desc">创建事件驱动工作流：触发器、条件与工具动作。工作流在无人值守下运行，动作工具必须事先授权。</string>
 
-  <string name="workflows_notification_access">通知使用权未开启，通知触发器不会工作。</string>
-  <string name="workflows_notification_access_action">打开通知使用权设置</string>
 
-  <string name="workflows_graph">节点图 · %1$d 个节点 / %2$d 条边</string>
 
-  <string name="workflows_location_access">定位权限未开启，地理围栏工作流不会触发。</string>
-  <string name="workflows_location_access_action">授予定位权限</string>
-  <string name="workflows_usage_access">使用情况访问未开启，应用启动/关闭工作流不会触发。</string>
-  <string name="workflows_usage_access_action">打开使用情况访问设置</string>
 
-  <string name="workflows_open_canvas">打开节点画布</string>
 
-  <string name="workflows_canvas_hint">拖动节点 · 双指缩放 · 长按编辑</string>
-  <string name="workflows_canvas_reset">重置视图</string>
-  <string name="workflows_canvas_add">添加节点</string>
-  <string name="workflows_canvas_connect">连接</string>
-  <string name="workflows_canvas_connecting">选择目标…</string>
-  <string name="workflows_canvas_layout">自动布局</string>
-  <string name="workflows_canvas_edit">编辑</string>
-  <string name="workflows_canvas_delete">删除</string>
-  <string name="workflows_canvas_empty">这个工作流还没有节点图。可以把线性动作转成节点，或直接添加。</string>
-  <string name="workflows_canvas_convert">把动作转成节点</string>
 
-  <string name="workflows_canvas_edges">连线</string>
-  <string name="workflows_canvas_no_edges">还没有连线。</string>
-  <string name="workflows_canvas_condition">条件</string>
-  <string name="workflows_canvas_done">完成</string>
 
-  <string name="workflows_canvas_undo">撤销</string>
-  <string name="workflows_canvas_redo">重做</string>
 
-  <string name="workflows_create">新建工作流</string>
-  <string name="workflows_create_name">名称</string>
-  <string name="workflows_create_manual">手动</string>
-  <string name="workflows_create_daily">每天</string>
-  <string name="workflows_create_time">时间（HH:mm）</string>
-  <string name="workflows_create_tool">工具</string>
-  <string name="workflows_create_args">参数 JSON</string>
-  <string name="workflows_create_confirm">创建</string>
 
-  <string name="workflows_edit">编辑工作流</string>
-  <string name="workflows_save">保存</string>
-  <string name="workflows_edit_description">描述</string>
-  <string name="workflows_edit_trigger">触发器</string>
-  <string name="workflows_edit_actions">动作</string>
-  <string name="workflows_edit_add_action">添加动作</string>
-  <string name="workflows_edit_graph_notice">这个工作流是节点图模式。节点和连线请在画布里编辑；这里仍可修改名称和触发器。</string>
 
-  <string name="workflow_trigger_manual">手动</string>
-  <string name="workflow_trigger_daily_at">每天 %1$s</string>
-  <string name="workflow_trigger_cron">Cron %1$s</string>
-  <string name="workflow_trigger_wifi_connected">WiFi 已连接</string>
-  <string name="workflow_trigger_wifi_disconnected">WiFi 已断开</string>
-  <string name="workflow_trigger_bluetooth_connected">蓝牙已连接</string>
-  <string name="workflow_trigger_bluetooth_disconnected">蓝牙已断开</string>
-  <string name="workflow_trigger_headphones_plugged">耳机已插入</string>
-  <string name="workflow_trigger_headphones_unplugged">耳机已拔出</string>
-  <string name="workflow_trigger_power_connected">已连接充电器</string>
-  <string name="workflow_trigger_power_disconnected">已断开充电器</string>
-  <string name="workflow_trigger_battery_below">电量低于 %1$d%%</string>
-  <string name="workflow_trigger_battery_above">电量高于 %1$d%%</string>
-  <string name="workflow_trigger_geofence_enter">进入地理围栏</string>
-  <string name="workflow_trigger_geofence_exit">离开地理围栏</string>
-  <string name="workflow_trigger_app_launched">%1$s 已启动</string>
-  <string name="workflow_trigger_app_closed">%1$s 已关闭</string>
-  <string name="workflow_trigger_notification">收到通知</string>
-  <string name="workflow_trigger_boot">设备已开机</string>
-  <string name="workflow_trigger_screen_on">亮屏</string>
-  <string name="workflow_trigger_screen_off">灭屏</string>
-  <string name="workflow_node_action">动作</string>
-  <string name="workflow_node_condition">条件</string>
-  <string name="workflow_node_logic">逻辑</string>
-  <string name="workflow_node_extract">提取</string>
-  <string name="workflow_node_trigger">触发器</string>
-  <string name="workflow_condition_success">成功</string>
-  <string name="workflow_condition_error">失败</string>
-  <string name="workflow_condition_true">真</string>
-  <string name="workflow_condition_false">假</string>
-  <string name="workflow_field_name">名称</string>
-  <string name="workflow_field_tool">工具</string>
-  <string name="workflow_field_args">参数 JSON</string>
-  <string name="workflow_field_left">左值</string>
-  <string name="workflow_field_operator">运算符</string>
-  <string name="workflow_field_right">右值</string>
-  <string name="workflow_field_source">来源</string>
-  <string name="workflow_field_regex">正则</string>
-  <string name="workflow_no_tool">未选择工具</string>
-  <string name="workflow_error_name">名称不能为空</string>
-  <string name="workflow_error_tool">工具不能为空</string>
-  <string name="workflow_error_time">时间必须是 HH:mm</string>
-  <string name="workflow_error_json">参数必须是 JSON 对象</string>
 
-  <string name="workflow_ok">确定</string>
 
-  <string name="workflow_field_threshold">阈值 %</string>
-  <string name="workflow_field_ssid_optional">SSID（可选）</string>
-  <string name="workflow_field_package_optional">包名（可选）</string>
-  <string name="workflow_field_text_optional">正文包含（可选）</string>
 
-  <string name="workflow_trigger_daily">每天</string>
 
-  <string name="workflow_trigger_battery_below_short">电量低于</string>
-  <string name="workflow_trigger_battery_above_short">电量高于</string>
 
-  <string name="workflows_summary_trigger">触发器</string>
-  <string name="workflows_summary_conditions">条件：%1$d 项（高级条件通过 JSON 编辑）</string>
-  <string name="workflows_summary_actions">动作</string>
 
-  <string name="workflows_summary_line">%1$s · %2$d 步</string>
-  <string name="workflow_status_success">成功</string>
-  <string name="workflow_status_failed">失败</string>
-  <string name="workflow_status_skipped">已跳过</string>
 
-  <string name="workflows_edit_add_conversation_message">添加发消息动作</string>
-  <string name="workflows_edit_pick_conversation">选择对话</string>
-  <string name="workflows_edit_message">消息内容</string>
-  <string name="workflow_error_message_required">消息不能为空</string>
 
-  <string name="workflows_allow_background_send">允许无人值守发送</string>
-  <string name="workflows_allow_background_send_desc">给 conversation_send_message 持久授权，定时触发后才能不弹窗直接发送。</string>
 
-  <string name="workflows_execution_assistant">执行助手</string>
-  <string name="workflows_no_workflow_assistant">没有助手开启工作流工具</string>
-  <string name="workflows_change">更改</string>
 
-  <string name="workflows_edit_conditions">条件</string>
-  <string name="workflows_edit_add_condition">添加条件</string>
   <string name="condition_time_between">时间段</string>
   <string name="condition_after_sunset">日落后</string>
   <string name="condition_before_sunrise">日出前</string>
@@ -2647,8 +2527,6 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="condition_package">包名</string>
   <string name="condition_no_parameters">没有参数</string>
 
-  <string name="workflows_list_never_run">从未运行</string>
-  <string name="workflows_list_last_run">上次：%1$s · %2$s</string>
 
 
 

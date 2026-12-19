@@ -44,9 +44,6 @@ object ToolApprovalDefaults {
 
         // Shizuku-privileged shell (shell UID, adb-shell level)
         "shizuku_exec",
-        // Workflow scheduled chat message: can spend tokens and make the target
-        // assistant run its own tools. Headless requires an explicit grant.
-        "conversation_send_message",
         // Shizuku 应用管理组（批次 A，写类全部审批；appops_get 纯读不在此列）
         "app_force_stop",
         "app_disable",
@@ -103,7 +100,6 @@ object ToolApprovalDefaults {
         "resume_media",
         "seek_media",
         // get_media_status is read-only — no approval needed
-        "post_notification",
 
         // Privacy reads — PII leaves the device into the model's context
         "list_call_log",
@@ -184,16 +180,6 @@ object ToolApprovalDefaults {
         // delegation happens. list / get / cancel are read-only or user-controlling and
         // have no entry here.
         "subagent_dispatch",
-
-        // Workflows (Phase 12) — every mutator goes through the existing approval flow
-        // with a human-readable summary rendered by WorkflowApprovalRenderer. workflow_run
-        // fires immediately on approve, with HARDLINE still applied to every action.
-        // workflow_list / workflow_get are read-only and have no entry here.
-        "workflow_create",
-        "workflow_update",
-        "workflow_delete",
-        "workflow_set_enabled",
-        "workflow_run",
 
         // Workspace shell — executes arbitrary shell (foreground or persistent
         // background) inside the bound workspace (local Rootfs or remote SSH

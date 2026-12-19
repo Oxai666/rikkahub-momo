@@ -25,12 +25,6 @@ import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.rikkahub.utils.SoundEffectPlayer
 import me.rerere.rikkahub.utils.UpdateChecker
 import me.rerere.rikkahub.web.WebServerManager
-import me.rerere.rikkahub.workflow.condition.ContextProvider
-import me.rerere.rikkahub.workflow.execution.WorkflowActionRunner
-import me.rerere.rikkahub.workflow.execution.WorkflowEngine
-import me.rerere.rikkahub.workflow.repository.WorkflowRepository
-import me.rerere.rikkahub.workflow.trigger.WorkflowAppMonitor
-import me.rerere.rikkahub.workflow.trigger.WorkflowScheduler
 import me.rerere.tts.provider.TTSManager
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -66,46 +60,6 @@ val appModule = module {
     }
 
     single {
-        WorkflowRepository(get(), get())
-    }
-
-    single {
-        WorkflowActionRunner {
-            val prefs: me.rerere.rikkahub.data.preferences.ToolApprovalPreferences = get()
-            ToolApprovalDefaults.HeadlessApprovalSnapshot(
-                yoloEnabled = prefs.currentYolo(),
-                alwaysAllowGrants = prefs.current(),
-            )
-        }
-    }
-
-    single {
-        WorkflowEngine(
-            repository = get(),
-            settingsStore = get(),
-            contextProvider = ContextProvider(androidContext()),
-            actionRunner = get(),
-        )
-    }
-
-    single {
-        WorkflowScheduler(
-            context = androidContext(),
-            repository = get(),
-            scope = get<me.rerere.rikkahub.AppScope>(),
-        )
-    }
-
-    single {
-        WorkflowAppMonitor(
-            context = androidContext(),
-            repository = get(),
-            engine = get(),
-            scope = get<me.rerere.rikkahub.AppScope>(),
-        )
-    }
-
-    single {
         LocalTools(
             context = get(),
             eventBus = get(),
@@ -119,8 +73,6 @@ val appModule = module {
             skillManager = get(),
             browserPreferences = get(),
             rootPtyRegistry = get(),
-            workflowRepository = get(),
-            workflowEngine = get(),
             toolApprovalPreferences = get(),
         )
     }

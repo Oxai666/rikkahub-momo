@@ -23,8 +23,6 @@ class LocalTools(
     private val skillManager: me.rerere.rikkahub.data.skills.SkillManager,
     private val browserPreferences: me.rerere.rikkahub.browser.BrowserPreferences,
     private val rootPtyRegistry: me.rerere.rikkahub.data.pty.RootPtySessionRegistry,
-    private val workflowRepository: me.rerere.rikkahub.workflow.repository.WorkflowRepository,
-    private val workflowEngine: me.rerere.rikkahub.workflow.execution.WorkflowEngine,
     private val toolApprovalPreferences: me.rerere.rikkahub.data.preferences.ToolApprovalPreferences,
 ) {
     val javascriptTool by lazy { buildJavascriptTool() }
@@ -34,13 +32,6 @@ class LocalTools(
     val clipboardTool by lazy { buildClipboardTool(context) }
 
     /**
-     * Names of every tool available to the current chat, filled after ChatToolFactory
-     * finishes assembling workspace/MCP/skill tools. workflow_create uses this dynamic
-     * set instead of a snapshot taken before those tools were added.
-     */
-    private val workflowKnownNames = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-
-    /**
      * 网页抓取（web_fetch / web_extract）。
      *
      * [getTools] 已经按「全局开关 + 助手级开关」装过一遍；这里给调用方一个按需补装的入口：
@@ -48,11 +39,6 @@ class LocalTools(
      * 全局开关仍由调用方判断。
      */
     fun webFetchTools(): List<Tool> = listOf(webFetchTool(okHttpClient), webExtractTool(okHttpClient))
-
-    fun updateWorkflowKnownToolNames(names: Collection<String>) {
-        workflowKnownNames.clear()
-        workflowKnownNames.addAll(names)
-    }
 
     val ttsTool by lazy { buildTextToSpeechTool(eventBus, ttsManager, settingsStore) }
 
@@ -198,44 +184,6 @@ class LocalTools(
         if (options.contains(LocalToolOption.RootPty)) {
             tools.addAll(ptyTools(rootPtyRegistry))
         }
-        if (options.contains(LocalToolOption.Workflows)) {
-            // Workflow definitions commonly reference the current time. Keep this safe
-            // read-only tool available whenever workflows are enabled, even if the
-            // assistant's old settings predate the TimeInfo toggle.
-            if (tools.none { it.name == "get_time_info" }) tools.add(timeTool)
-            tools.add(me.rerere.rikkahub.workflow.tools.conversationSendMessageTool())
-            tools.add(me.rerere.rikkahub.workflow.tools.postNotificationTool())
-            workflowKnownNames.addAll(tools.map { it.name })
-            val knownNamesProvider = { workflowKnownNames.toList() }
-            val approvalSnapshot:
-                suspend () -> me.rerere.rikkahub.data.ai.tools.ToolApprovalDefaults.HeadlessApprovalSnapshot = {
-                    me.rerere.rikkahub.data.ai.tools.ToolApprovalDefaults.HeadlessApprovalSnapshot(
-                        yoloEnabled = toolApprovalPreferences.currentYolo(),
-                        alwaysAllowGrants = toolApprovalPreferences.current(),
-                    )
-                }
-            tools.addAll(
-                listOf(
-                    me.rerere.rikkahub.workflow.tools.workflowCreateTool(
-                        workflowRepository,
-                        knownNamesProvider,
-                        invocationContext,
-                        approvalSnapshot,
-                    ),
-                    me.rerere.rikkahub.workflow.tools.workflowListTool(workflowRepository),
-                    me.rerere.rikkahub.workflow.tools.workflowGetTool(workflowRepository),
-                    me.rerere.rikkahub.workflow.tools.workflowUpdateTool(
-                        workflowRepository,
-                        knownNamesProvider,
-                        invocationContext,
-                        approvalSnapshot,
-                    ),
-                    me.rerere.rikkahub.workflow.tools.workflowDeleteTool(workflowRepository),
-                    me.rerere.rikkahub.workflow.tools.workflowSetEnabledTool(workflowRepository),
-                    me.rerere.rikkahub.workflow.tools.workflowRunTool(workflowEngine, workflowRepository),
-                )
-            )
-        }
         if (options.contains(LocalToolOption.Shizuku)) {
             tools.addAll(shizukuTools)
         }
@@ -295,7 +243,6 @@ class LocalTools(
         if (options.contains(LocalToolOption.PhoneUse) && PhoneUseManager.isSupported) {
             tools.add(phoneUseTool)
         }
-        workflowKnownNames.addAll(tools.map { it.name })
         return tools
     }
 }

@@ -88,11 +88,8 @@ mcp__<server>__<tool>
 | `termux_run_command` + tmux 会话 | 6 | `[新增]` |
 | `file_*`（设备文件管理） | 9 | `[新增]` |
 | `pty_open` / `pty_write` / `pty_read` / `pty_close` | 4 | `[新增]` |
-| `workflow_create` / `list` / `get` / `update` / `delete` / `set_enabled` / `run` | 7 | `[新增]` |
-| `conversation_send_message` | 1 | `[新增]` |
-| `post_notification` | 1 | `[新增]` |
 
-合计新增 88 个工具。
+合计新增 79 个工具（原工作流那 9 个随功能一起删了）。
 
 > 纯净模式开启时，除 `memory_*`、`search_web`、`scrape_web`、`web_fetch`、`web_extract` 外，其余工具（计划 / 目标 / 技能 / MCP / 本地工具 / 工作区 / 子代理等）都不会注册进请求。
 
@@ -109,7 +106,6 @@ mcp__<server>__<tool>
 | HARDLINE | `rm -rf /`、`mkfs`、`dd` 到块设备、`shutdown`、fork 炸弹、编码载荷管道 —— YOLO 也拦；装配工具表时统一包一层（`ChatToolFactory.guardHardline`），`workspace_shell` / `root_shell` / `termux_run_command` / `pty_write` / `shizuku_exec` / termux 会话 / 工作流动作走同一道闸门 |
 | 子代理派发 | 审批副标题直接显示这次给的工具白名单；传 `["*"]` 会写明「继承父助手全部工具（含 root_shell / phone_use / workspace_shell 等）」 |
 | Root PTY | `pty_open` 打开时审批一次；会话内输入不逐条审批；单次 `pty_write` 仍有 2 KB 上限和 hardline 拦截；`pty_open` / `pty_write` / `pty_close` 写入本地审计日志 |
-| 工作流 | `workflow_*` 创建/修改需要审批；工作流动作在无人值守下只认 YOLO 或持久 Always Allow；`pty_*`、`root_shell`、`shizuku_exec`、`workspace_shell` 不能作为工作流动作 |
 
 ---
 
@@ -229,7 +225,6 @@ mcp__<server>__<tool>
 | **FLIT 聊天细节**（双层胶囊输入栏、内联加号面板、裸图标顶栏、28dp 过程卡 / 代码块 / 方案卡、文件预览 sheet、36dp 分组头像） | `[新增]` |
 | **Root 终端 UI**（全屏 Termux 页面、聊天内 pty 工具卡、用户接管/交还、**底部两排按键**：`Esc / - Home ↑ End PgUp` + `Tab Ctrl Alt ← ↓ → PgDn`（Ctrl/Alt 为粘滞修饰键，点一下亮起、敲下一字符自动松开并带上 Ctrl/Alt，方向键在 Ctrl 亮时发 Ctrl-方向键）；清屏/粘贴挪到标题栏；顶栏多 PTY 标签横向滚动，显示运行/退出、未读红点和接管状态） | `[新增]` |
 | 接管状态修正 | 退出终端页面不再自动 `handBackToAi`（以前 `DisposableEffect.onDispose` 会把用户的接管撤掉，关掉终端再进来就没了）；接管状态只由「交还」按钮或结束会话改变 | `[修]` |
-| **工作流与节点画布**（列表/新建/编辑/条件/运行历史；FLIT 风格节点画布支持拖动、缩放、连接、自动布局、撤销重做；连线可配 success/error/true/false） | `[新增]` |
 | **保活与诊断页**（specialUse 前台服务、WakeLock、电池优化、OEM 自启动、Phantom Process 限制） | `[新增]` |
 | **Thinking Machines 图标**（模型图标库新增，并修复 Inkling 等模型被误认成百灵图标） | `[上游]` |
 
@@ -254,59 +249,6 @@ mcp__<server>__<tool>
 - 用户接管只做了全屏页；聊天卡里还不能直接接管。
 - `pty_write` 的 hardline 是单次文本尽力拦截，分段输入仍可能绕过；安全边界是 `pty_open` 的会话审批 + 审计。
 - Emoji/宽字符在终端读屏/渲染上仍有对齐告警。
-
----
-
-## 十五、自动化工作流
-
-来源：融合 `rikkahub-agents` 的触发器/条件/动作运行时与 Operit 的节点图执行语义，界面按 FLIT 重做。
-
-### 核心能力
-
-| 能力 | 说明 |
-|---|---|
-| 双模式 | 线性 `actions`，或 `nodes + connections` 节点图；有节点时优先执行图 |
-| 触发器 | 19 种：manual、time_cron、boot、power、battery、screen、WiFi、通知、蓝牙、耳机、地理围栏、应用前后台 |
-| 条件 | 14 种：时间段、日出日落、星期、WiFi、电量、充电、前台应用、亮灭屏；支持 invert |
-| 节点类型 | action / execute、condition、logic、extract |
-| 连线条件 | success / error / true / false / 正则 |
-| 失败分支 | 失败节点若被 error 边接管且目标成功，整次运行不再判失败 |
-| 调度 | time_of_day、5 字段 cron、@hourly/@daily/@weekly、@every |
-| 运行控制 | cooldown、每日上限、运行历史、AgentRun 账本 |
-| 执行助手 | UI 创建/编辑时绑定开启工作流的助手 |
-| 聊天动作 | `conversation_send_message` 可到点向指定会话发消息并触发该会话 AI 回复 |
-| 通知动作 | `post_notification` 发本地通知 |
-| AI 建图 | AI 通过 workflow_create / workflow_get / workflow_update 直接读写 nodes / connections |
-
-### 节点画布
-
-- FLIT 风格：点阵浅背景、28dp 圆角节点卡、按类型着色
-- 拖动节点、双指缩放、平移
-- 添加/删除/编辑节点
-- 连接模式：先点源再点目标
-- 连线列表改条件或删除
-- 自动布局
-- 撤销/重做（40 步）
-- 线性 actions 一键转节点图
-- 上下节点走底边中点到顶边中点，左右节点走右边中点到左边中点
-
-### 安全与执行
-
-- 工作流动作走现有 `LocalTools`，每次执行重新检查 HARDLINE
-- 无人值守只认全局 YOLO 或持久 Always Allow
-- `pty_*`、`root_shell`、`shizuku_exec`、`workspace_shell` 禁止作为工作流动作
-- 按用户要求，未做 `workflow_*` 递归动作拦截
-- 执行前解析触发助手；旧工作流没有绑定助手时回退到第一个开启工作流的助手
-
-### 已知限制
-
-- 未做常驻触发服务：WiFi、蓝牙、耳机、亮灭屏、电池、应用前后台等动态触发器只在 App 进程存活时生效
-- 地理围栏使用系统 proximity alert，只有前台定位权限时后台/Doze 不保证
-- 通知触发器需要通知使用权；应用前后台需要 Usage Access
-- `time_of_day` 的 days_of_week 尚未按星期过滤
-- 节点图不支持直接点连线拖拽重连；自定义正则条件仍需通过 JSON/LLM
-- 未做工作流单测和 Room 36→37 带数据迁移测试
-- 旧工作流若引用 `send_notification` 需改为真实存在的 `post_notification`
 
 ---
 

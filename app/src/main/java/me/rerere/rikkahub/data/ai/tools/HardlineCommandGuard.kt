@@ -305,7 +305,7 @@ object HardlineCommandGuard {
             // Sub-agent dispatch — the spawned LLM gets the parent's full tool surface
             // headlessly, so a `task` / `prompt` containing a literal hardline-blocked
             // command (e.g. `rm -rf /`) shouldn't be authorised even if the parent
-            // workflow_create approval was granted. Walk all string args.
+            // 审批通过后还要逐个检查字符串参数。
             toolName == "subagent_dispatch" -> walkAndCheck(input)
             // MCP-relayed tools: we don't know which server or what arg shape carries shell
             // content, so we recursively scan every string value in the input. False

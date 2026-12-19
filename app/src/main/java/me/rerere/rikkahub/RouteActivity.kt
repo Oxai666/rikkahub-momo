@@ -113,10 +113,6 @@ import me.rerere.rikkahub.ui.pages.mediacreation.MediaCreationSessionsPage
 import me.rerere.rikkahub.ui.pages.search.SearchPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.root.RootTerminalPage
-import me.rerere.rikkahub.workflow.ui.WorkflowCanvasScreen
-import me.rerere.rikkahub.workflow.ui.WorkflowEditorScreen
-import me.rerere.rikkahub.workflow.ui.WorkflowDetailScreen
-import me.rerere.rikkahub.workflow.ui.WorkflowsScreen
 import me.rerere.rikkahub.ui.pages.setting.root.SettingRootPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesThemePage
@@ -541,20 +537,6 @@ class RouteActivity : ComponentActivity() {
                             entry<Screen.SettingSubAgents> {
                                 me.rerere.rikkahub.ui.pages.setting.SettingSubAgentsPage()
                             }
-                            entry<Screen.SettingWorkflows> {
-                                WorkflowsScreen()
-                            }
-                            entry<Screen.WorkflowDetail> { key ->
-                                WorkflowDetailScreen(workflowId = key.id)
-                            }
-                            entry<Screen.WorkflowCanvas> { key ->
-                                WorkflowCanvasScreen(workflowId = key.id)
-                            }
-                            entry<Screen.WorkflowEditor> { key ->
-                                WorkflowEditorScreen(workflowId = key.id)
-                            }
-
-
                             entry<Screen.SettingSearch> {
                                 SettingSearchPage()
                             }
@@ -844,18 +826,6 @@ sealed interface Screen : NavKey {
     /** 子代理配置：命名 profile、默认工作区、前台回执 */
     @Serializable
     data object SettingSubAgents : Screen
-
-    @Serializable
-    data object SettingWorkflows : Screen
-
-    @Serializable
-    data class WorkflowDetail(val id: String) : Screen
-
-    @Serializable
-    data class WorkflowCanvas(val id: String) : Screen
-
-    @Serializable
-    data class WorkflowEditor(val id: String) : Screen
 
     @Serializable
     data object SettingSearch : Screen

@@ -228,31 +228,6 @@
       android:hardwareAccelerated="true"
       android:theme="@style/Theme.Rikkahub" />
 
-    <receiver
-      android:name=".workflow.trigger.WorkflowBroadcastReceiver"
-      android:enabled="true"
-      android:exported="false">
-      <intent-filter>
-        <action android:name="android.intent.action.BOOT_COMPLETED" />
-        <action android:name="android.intent.action.POWER_CONNECTED" />
-        <action android:name="android.intent.action.POWER_DISCONNECTED" />
-      </intent-filter>
-    </receiver>
-
-    <service
-      android:name=".workflow.trigger.WorkflowNotificationListenerService"
-      android:exported="true"
-      android:label="@string/workflows_title"
-      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-      <intent-filter>
-        <action android:name="android.service.notification.NotificationListenerService" />
-      </intent-filter>
-    </service>
-
-    <receiver
-      android:name=".workflow.trigger.WorkflowGeofenceReceiver"
-      android:exported="false" />
-
   </application>
 
 </manifest>

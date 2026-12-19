@@ -186,7 +186,6 @@ fun buildContextUsage(
         val localTools = assistant?.localTools.orEmpty()
         addToolDefinitions(localTools.size, 180)
         if (localTools.contains(LocalToolOption.SubAgents)) addToolDefinitions(3, 180)
-        if (localTools.contains(LocalToolOption.Workflows)) addToolDefinitions(7, 180)
         if (localTools.contains(LocalToolOption.SkillAuthoring)) addToolDefinitions(3, 180)
         addToolDefinitions(assistant?.mcpServers?.size ?: 0, 120)
         if (assistant?.enabledSkills?.isNotEmpty() == true) addToolDefinitions(1, 180)

@@ -336,12 +336,6 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
             item("automation") {
                 SettingsGroup(title = stringResource(R.string.setting_page_automation)) {
                     SettingGroupItem(
-                        title = stringResource(R.string.setting_page_workflows),
-                        subtitle = stringResource(R.string.setting_page_workflows_desc),
-                        icon = { SettingGroupIcon(Icons.Rounded.AccountTree) },
-                        onClick = { navController.navigate(Screen.SettingWorkflows) },
-                    )
-                    SettingGroupItem(
                         title = stringResource(R.string.setting_page_sub_agents),
                         subtitle = stringResource(R.string.setting_page_sub_agents_desc),
                         icon = { SettingGroupIcon(Icons.Rounded.Hub) },
