@@ -23,9 +23,11 @@ class ScheduledTaskTimeTest {
         now: String,
         zone: String,
         days: Set<Int> = daily,
-    ): String = Instant.ofEpochMilli(
-        ScheduledTaskTime.next(hour, minute, days, Instant.parse(now).toEpochMilli(), ZoneId.of(zone))!!
-    ).toString()
+    ): String {
+        val after = Instant.parse(now).toEpochMilli()
+        val trigger = ScheduledTaskTime.next(hour, minute, days, after, ZoneId.of(zone))!!
+        return Instant.ofEpochMilli(trigger).toString()
+    }
 
     @Test
     fun `before and at the time pick the right day`() {
@@ -63,12 +65,10 @@ class ScheduledTaskTimeTest {
     fun `once has an explicit calendar date and never moves to tomorrow`() {
         val date = LocalDate.parse("2026-09-12")
         val due = Instant.parse("2026-09-12T08:00:00Z").toEpochMilli()
-        assertEquals(
-            due,
-            ScheduledTaskTime.next(8, 0, daily, due - 1, ZoneId.of("UTC"), onceDate = date),
-        )
-        assertNull(ScheduledTaskTime.next(8, 0, daily, due, ZoneId.of("UTC"), onceDate = date))
-        assertNull(ScheduledTaskTime.next(8, 0, daily, due + 86_400_000, ZoneId.of("UTC"), onceDate = date))
+        val utc = ZoneId.of("UTC")
+        assertEquals(due, ScheduledTaskTime.next(8, 0, daily, due - 1, utc, onceDate = date))
+        assertNull(ScheduledTaskTime.next(8, 0, daily, due, utc, onceDate = date))
+        assertNull(ScheduledTaskTime.next(8, 0, daily, due + 86_400_000, utc, onceDate = date))
     }
 
     @Test
@@ -77,45 +77,29 @@ class ScheduledTaskTimeTest {
         val end = LocalDate.parse("2026-09-14")
         val now = Instant.parse("2026-09-10T10:00:00Z").toEpochMilli()
         val monday = Instant.parse("2026-09-14T08:00:00Z").toEpochMilli()
-        assertEquals(
-            monday,
-            ScheduledTaskTime.next(
-                8, 0, (1..5).toSet(), now, ZoneId.of("UTC"), startDate = start, endDate = end
-            ),
-        )
-        assertNull(
-            ScheduledTaskTime.next(
-                8, 0, (1..5).toSet(), monday, ZoneId.of("UTC"), startDate = start, endDate = end
-            ),
-        )
-        assertNull(
-            ScheduledTaskTime.next(
-                8, 0, (1..5).toSet(), now, ZoneId.of("UTC"), startDate = start, endDate = start
-            ),
-        )
+        val utc = ZoneId.of("UTC")
+        val weekdays = (1..5).toSet()
+        val bounded = ScheduledTaskTime.next(8, 0, weekdays, now, utc, startDate = start, endDate = end)
+        assertEquals(monday, bounded)
+        assertNull(ScheduledTaskTime.next(8, 0, weekdays, monday, utc, startDate = start, endDate = end))
+        assertNull(ScheduledTaskTime.next(8, 0, weekdays, now, utc, startDate = start, endDate = start))
     }
 
     @Test
     fun `once still respects dst and local dates`() {
         val now = Instant.parse("2026-03-08T08:00:00Z").toEpochMilli()
-        assertEquals(
-            Instant.parse("2026-03-08T10:30:00Z").toEpochMilli(),
-            ScheduledTaskTime.next(
-                2, 30, daily, now, ZoneId.of("America/Los_Angeles"),
-                onceDate = LocalDate.parse("2026-03-08"),
-            ),
-        )
+        val expected = Instant.parse("2026-03-08T10:30:00Z").toEpochMilli()
+        val once = LocalDate.parse("2026-03-08")
+        val zone = ZoneId.of("America/Los_Angeles")
+        val trigger = ScheduledTaskTime.next(2, 30, daily, now, zone, onceDate = once)
+        assertEquals(expected, trigger)
     }
 
     @Test
     fun `reversed active dates have no next occurrence`() {
-        assertNull(
-            ScheduledTaskTime.next(
-                8, 0, daily, 0,
-                startDate = LocalDate.parse("2026-09-14"),
-                endDate = LocalDate.parse("2026-09-12"),
-            )
-        )
+        val start = LocalDate.parse("2026-09-14")
+        val end = LocalDate.parse("2026-09-12")
+        assertNull(ScheduledTaskTime.next(8, 0, daily, 0, startDate = start, endDate = end))
     }
 
     // ---- 保存前校验 ----
@@ -123,16 +107,12 @@ class ScheduledTaskTimeTest {
     private fun task(
         name: String = "早报",
         prompt: String = "今天有什么新闻",
-        hour: Int = 8,
-        minute: Int = 0,
         weekdays: Set<Int> = daily,
         onceDate: String? = null,
     ) = ScheduledTask(
         name = name,
         prompt = prompt,
         assistantId = Uuid.random(),
-        hour = hour,
-        minute = minute,
         weekdays = weekdays,
         onceDate = onceDate,
     )
@@ -145,21 +125,18 @@ class ScheduledTaskTimeTest {
 
     @Test
     fun `validation requires a weekday unless it is a once task`() {
-        assertEquals(
-            ScheduledTaskError.NO_WEEKDAYS,
-            validateScheduledTask(task(weekdays = emptySet())),
-        )
-        assertNull(validateScheduledTask(task(weekdays = emptySet(), onceDate = "2099-01-01")))
+        assertEquals(ScheduledTaskError.NO_WEEKDAYS, validateScheduledTask(task(weekdays = emptySet())))
+        val once = task(weekdays = emptySet(), onceDate = "2099-01-01")
+        assertNull(validateScheduledTask(once))
     }
 
     @Test
     fun `validation rejects a once task whose date already passed`() {
         val now = Instant.parse("2026-09-10T00:00:00Z").toEpochMilli()
-        assertEquals(
-            ScheduledTaskError.SCHEDULE_ENDED,
-            validateScheduledTask(task(onceDate = "2026-09-01"), nowMs = now),
-        )
-        assertNotNull(ScheduledTaskTime.next(task(onceDate = "2026-09-20"), now))
+        val past = task(onceDate = "2026-09-01")
+        assertEquals(ScheduledTaskError.SCHEDULE_ENDED, validateScheduledTask(past, nowMs = now))
+        val future = ScheduledTaskTime.next(task(onceDate = "2026-09-20"), now)
+        assertNotNull(future)
     }
 
     @Test
