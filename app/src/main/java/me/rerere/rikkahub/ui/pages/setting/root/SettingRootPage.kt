@@ -2,18 +2,22 @@ package me.rerere.rikkahub.ui.pages.setting.root
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -45,6 +50,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.pty.RootPtySessionRegistry
@@ -159,45 +166,74 @@ fun SettingRootPage() {
                 },
             )
 
-            // ── su 命令 ───────────────────────────────────────────
-            Text(
-                text = stringResource(R.string.setting_root_su_command),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            OutlinedTextField(
-                value = suCommandInput,
-                onValueChange = { suCommandInput = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text(RootPreferences.DEFAULT_SU_COMMAND) },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                supportingText = {
-                    Text(stringResource(R.string.setting_root_su_command_hint))
-                },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        suCommandInput = RootPreferences.DEFAULT_SU_COMMAND
-                        RootPreferences.setSuCommand(RootPreferences.DEFAULT_SU_COMMAND)
-                        RootShell.invalidate()
-                        refresh()
+            // ── su 命令卡 ─────────────────────────────────────────
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = HugeIcons.ComputerTerminal01,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.setting_root_su_command),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                }
+                OutlinedTextField(
+                    value = suCommandInput,
+                    onValueChange = { suCommandInput = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    label = { Text(RootPreferences.DEFAULT_SU_COMMAND) },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    supportingText = {
+                        Text(stringResource(R.string.setting_root_su_command_hint))
                     },
-                    enabled = !probing,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(stringResource(R.string.setting_root_su_command_reset)) }
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            suCommandInput = RootPreferences.DEFAULT_SU_COMMAND
+                            RootPreferences.setSuCommand(RootPreferences.DEFAULT_SU_COMMAND)
+                            RootShell.invalidate()
+                            refresh()
+                        },
+                        enabled = !probing,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    ) { Text(stringResource(R.string.setting_root_su_command_reset)) }
 
-                Button(
-                    onClick = {
-                        RootPreferences.setSuCommand(suCommandInput)
-                        RootShell.invalidate()
-                        refresh()
-                    },
-                    enabled = !probing,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(stringResource(R.string.setting_root_su_command_save)) }
+                    Button(
+                        onClick = {
+                            RootPreferences.setSuCommand(suCommandInput)
+                            RootShell.invalidate()
+                            refresh()
+                        },
+                        enabled = !probing,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    ) { Text(stringResource(R.string.setting_root_su_command_save)) }
+                }
             }
 
             // ── 测试 ──────────────────────────────────────────────
@@ -243,7 +279,7 @@ fun SettingRootPage() {
                 },
                 enabled = !ptyTestRunning && probe?.available == true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Text(
                     if (ptyTestRunning) stringResource(R.string.setting_root_test_terminal_running)
@@ -251,27 +287,53 @@ fun SettingRootPage() {
                 )
             }
 
-            // ── 终端风格输出 ──────────────────────────────────────
+            // ── 终端窗口：标题栏三点 + 等宽回显 ───────────────────
             (ptyTestOutput ?: testOutput)?.let { output ->
-                Text(
-                    text = output,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFF7CFC8A),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF0B0F0B))
-                        .padding(14.dp)
-                        .heightIn(min = 90.dp),
-                )
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xFF0B0F0B)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF141A14))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(Modifier.size(9.dp).background(Color(0xFFFF5F57), CircleShape))
+                        Box(Modifier.size(9.dp).background(Color(0xFFFFBD2E), CircleShape))
+                        Box(Modifier.size(9.dp).background(Color(0xFF28C840), CircleShape))
+                        Text(
+                            text = "root@localhost",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = Color.White.copy(alpha = 0.54f),
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    Text(
+                        text = output,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFF7CFC8A),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                            .heightIn(min = 90.dp),
+                    )
+                }
             }
 
             Button(
                 onClick = { navController.navigate(Screen.RootTerminal) },
                 enabled = ptyInfos.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Text(stringResource(R.string.root_terminal_open))
             }

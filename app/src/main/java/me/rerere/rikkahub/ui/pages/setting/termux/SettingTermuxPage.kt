@@ -14,15 +14,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +56,7 @@ import me.rerere.rikkahub.ui.components.ui.AccessHeroCard
 import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.InfoChip
+import me.rerere.rikkahub.ui.components.ui.SettingsGroup
 import me.rerere.rikkahub.ui.components.ui.StatusDotBox
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.context.rememberSafeLauncherForActivityResult
@@ -155,7 +158,7 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
             val heroTone = when {
                 hasPermission && lastVerifiedOk -> AccessTone.OK
                 appInstalled -> AccessTone.WARN
-                else -> AccessTone.OFF
+                else -> AccessTone.ERROR
             }
             AccessHeroCard(
                 icon = Icons.Rounded.Terminal,
@@ -363,16 +366,35 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
                 )
             }
 
-            // Section 2: Help — setup instructions for allow-external-apps, next to
-            // Status so the flow reads top-down: see status, copy, open Termux, paste, verify.
-            CardGroup(
-                title = { Text(stringResource(R.string.setting_termux_section_help)) },
-            ) {
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_termux_help_allow_external_apps_title)) },
-                    supportingContent = { Text(stringResource(R.string.setting_termux_help_allow_external_apps_body)) },
-                    trailingContent = {
-                        IconButton(
+            // Section 2: Help
+            SettingsGroup(title = stringResource(R.string.setting_termux_section_help)) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.setting_termux_help_allow_external_apps_title),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.setting_termux_help_allow_external_apps_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        FilledTonalIconButton(
                             onClick = {
                                 copyTermuxSetupCommands(ctx)
                                 toaster.show(
@@ -380,92 +402,131 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
                                     type = ToastType.Success,
                                 )
                             },
+                            shape = RoundedCornerShape(16.dp),
                         ) {
                             Icon(
                                 imageVector = HugeIcons.Copy01,
                                 contentDescription = stringResource(R.string.setting_termux_help_copy_commands),
                             )
                         }
-                    },
-                )
+                    }
+                }
             }
 
             // Section 3: Timeouts
-            CardGroup(
-                title = { Text(stringResource(R.string.setting_termux_section_timeouts)) },
-            ) {
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_termux_command_timeout)) },
-                    supportingContent = { Text(stringResource(R.string.setting_termux_command_timeout_desc)) },
-                    trailingContent = {
-                        TimeoutInput(
-                            currentValue = config.commandTimeoutMs / 1_000L,
-                            unitLabel = stringResource(R.string.setting_termux_unit_seconds),
-                            onCommit = vm::setCommandTimeoutSeconds,
-                        )
-                    },
-                )
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_termux_verify_timeout)) },
-                    supportingContent = { Text(stringResource(R.string.setting_termux_verify_timeout_desc)) },
-                    trailingContent = {
-                        TimeoutInput(
-                            currentValue = config.verifyTimeoutMs / 1_000L,
-                            unitLabel = stringResource(R.string.setting_termux_unit_seconds),
-                            onCommit = vm::setVerifyTimeoutSeconds,
-                        )
-                    },
-                )
+            SettingsGroup(title = stringResource(R.string.setting_termux_section_timeouts)) {
+                TermuxValueRow(
+                    title = stringResource(R.string.setting_termux_command_timeout),
+                    subtitle = stringResource(R.string.setting_termux_command_timeout_desc),
+                ) {
+                    TimeoutInput(
+                        currentValue = config.commandTimeoutMs / 1_000L,
+                        unitLabel = stringResource(R.string.setting_termux_unit_seconds),
+                        onCommit = vm::setCommandTimeoutSeconds,
+                    )
+                }
+                TermuxValueRow(
+                    title = stringResource(R.string.setting_termux_verify_timeout),
+                    subtitle = stringResource(R.string.setting_termux_verify_timeout_desc),
+                ) {
+                    TimeoutInput(
+                        currentValue = config.verifyTimeoutMs / 1_000L,
+                        unitLabel = stringResource(R.string.setting_termux_unit_seconds),
+                        onCommit = vm::setVerifyTimeoutSeconds,
+                    )
+                }
             }
 
             // Section 4: Defaults & limits
-            CardGroup(
-                title = { Text(stringResource(R.string.setting_termux_section_defaults)) },
-            ) {
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_termux_working_dir)) },
-                    supportingContent = {
+            SettingsGroup(title = stringResource(R.string.setting_termux_section_defaults)) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.setting_termux_working_dir),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                         WorkingDirInput(
                             currentValue = config.defaultWorkingDir,
                             onCommit = vm::setDefaultWorkingDir,
                         )
-                    },
-                )
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_termux_max_stdout)) },
-                    supportingContent = { Text(stringResource(R.string.setting_termux_max_stdout_desc)) },
-                    trailingContent = {
-                        TimeoutInput(
-                            currentValue = config.maxStdoutBytes.toLong(),
-                            unitLabel = stringResource(R.string.setting_termux_unit_bytes),
-                            onCommit = { vm.setMaxStdoutBytes(it.toInt()) },
-                        )
-                    },
-                )
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_termux_max_stderr)) },
-                    supportingContent = { Text(stringResource(R.string.setting_termux_max_stderr_desc)) },
-                    trailingContent = {
-                        TimeoutInput(
-                            currentValue = config.maxStderrBytes.toLong(),
-                            unitLabel = stringResource(R.string.setting_termux_unit_bytes),
-                            onCommit = { vm.setMaxStderrBytes(it.toInt()) },
-                        )
-                    },
-                )
-                item(
-                    onClick = { vm.setAptWrapEnabled(!config.aptWrapEnabled) },
-                    headlineContent = { Text(stringResource(R.string.setting_termux_apt_wrap)) },
-                    supportingContent = { Text(stringResource(R.string.setting_termux_apt_wrap_desc)) },
-                    trailingContent = {
-                        Switch(
-                            checked = config.aptWrapEnabled,
-                            onCheckedChange = vm::setAptWrapEnabled,
-                        )
-                    },
-                )
+                    }
+                }
+                TermuxValueRow(
+                    title = stringResource(R.string.setting_termux_max_stdout),
+                    subtitle = stringResource(R.string.setting_termux_max_stdout_desc),
+                ) {
+                    TimeoutInput(
+                        currentValue = config.maxStdoutBytes.toLong(),
+                        unitLabel = stringResource(R.string.setting_termux_unit_bytes),
+                        onCommit = { vm.setMaxStdoutBytes(it.toInt()) },
+                    )
+                }
+                TermuxValueRow(
+                    title = stringResource(R.string.setting_termux_max_stderr),
+                    subtitle = stringResource(R.string.setting_termux_max_stderr_desc),
+                ) {
+                    TimeoutInput(
+                        currentValue = config.maxStderrBytes.toLong(),
+                        unitLabel = stringResource(R.string.setting_termux_unit_bytes),
+                        onCommit = { vm.setMaxStderrBytes(it.toInt()) },
+                    )
+                }
+                TermuxValueRow(
+                    title = stringResource(R.string.setting_termux_apt_wrap),
+                    subtitle = stringResource(R.string.setting_termux_apt_wrap_desc),
+                ) {
+                    Switch(
+                        checked = config.aptWrapEnabled,
+                        onCheckedChange = vm::setAptWrapEnabled,
+                    )
+                }
             }
+        }
+    }
+}
 
+/** 参数行：24dp 卡片 + 左标题/说明 + 右侧输入或开关。 */
+@Composable
+private fun TermuxValueRow(
+    title: String,
+    subtitle: String?,
+    trailing: @Composable () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall)
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            trailing()
         }
     }
 }
@@ -487,11 +548,12 @@ private fun TimeoutInput(
         value = text,
         onValueChange = { new -> text = new.filter { it.isDigit() }.take(6) },
         singleLine = true,
+        shape = RoundedCornerShape(16.dp),
         suffix = { Text(unitLabel, style = MaterialTheme.typography.bodySmall) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier =
             Modifier
-                .width(148.dp)
+                .width(136.dp)
                 .onFocusChanged { focus ->
                     if (!focus.isFocused) {
                         val parsed = text.toLongOrNull()
@@ -520,9 +582,11 @@ private fun WorkingDirInput(
         value = text,
         onValueChange = { text = it },
         singleLine = true,
+        shape = RoundedCornerShape(16.dp),
         textStyle = MaterialTheme.typography.bodySmall,
         modifier =
             Modifier
+                .fillMaxWidth()
                 .onFocusChanged { focus ->
                     if (!focus.isFocused) {
                         if (text != currentValue && text.isNotBlank()) {

@@ -39,13 +39,17 @@ import androidx.compose.ui.unit.dp
  */
 enum class AccessTone { OK, WARN, ERROR, OFF, BUSY }
 
+/**
+ * 状态色：跟用户的直觉对齐 —— 在跑/可用=绿，出问题/没在跑=红，差一步=琥珀，关着=灰。
+ * 不用主题主色代替「绿」，否则换个主题「运行中」就不是绿的了。
+ */
 @Composable
 fun AccessTone.tint(): Color = when (this) {
-    AccessTone.OK -> MaterialTheme.colorScheme.primary
-    AccessTone.WARN -> MaterialTheme.colorScheme.tertiary
-    AccessTone.ERROR -> MaterialTheme.colorScheme.error
+    AccessTone.OK -> Color(0xFF33A852)
+    AccessTone.WARN -> Color(0xFFE0A100)
+    AccessTone.ERROR -> Color(0xFFE5484D)
     AccessTone.OFF -> MaterialTheme.colorScheme.outline
-    AccessTone.BUSY -> MaterialTheme.colorScheme.secondary
+    AccessTone.BUSY -> MaterialTheme.colorScheme.primary
 }
 
 /** 状态胶囊：一个小圆点 + 一句话。 */

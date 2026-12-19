@@ -131,7 +131,7 @@ fun SettingShizukuPage() {
             val tone = when {
                 permissionGranted -> AccessTone.OK
                 appInstalled -> AccessTone.WARN
-                else -> AccessTone.OFF
+                else -> AccessTone.ERROR
             }
             AccessHeroCard(
                 icon = Icons.Rounded.Terminal,

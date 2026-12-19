@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -46,6 +48,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +56,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.SmartPhone01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.vscreen.VirtualScreenManager
@@ -61,15 +66,15 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.InfoChip
 import me.rerere.rikkahub.ui.components.ui.StatusPill
+import me.rerere.rikkahub.ui.components.ui.tint
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 
 /**
  * 虚拟屏幕控制台。
  *
- * 和普通设置页刻意做得不一样：这块的视觉主体是**屏幕本身**，
- * 所以画面预览放在最上面占一大块，参数和按钮围绕它排，
- * 而不是一堆「标题 + 副标题」的列表项。
+ * 视觉主体是**屏幕本身**：画面放在带状态色渐变的舞台框里（运行=绿、未运行=红），
+ * 左上 LIVE 标、右下分辨率；下面是状态胶囊 + 参数芯片，再往下参数卡 / 操作卡分开。
  */
 @Composable
 fun SettingVirtualScreenPage() {
@@ -113,6 +118,17 @@ fun SettingVirtualScreenPage() {
         }
     }
 
+    val tone = when {
+        state.starting -> AccessTone.BUSY
+        state.running -> AccessTone.OK
+        else -> AccessTone.ERROR
+    }
+    val statusLabel = when {
+        state.starting -> stringResource(R.string.setting_virtual_screen_starting)
+        state.running -> stringResource(R.string.setting_virtual_screen_running)
+        else -> stringResource(R.string.setting_virtual_screen_stopped)
+    }
+
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
@@ -133,30 +149,16 @@ fun SettingVirtualScreenPage() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // ── ① 屏幕本体 ────────────────────────────────────────────
-            ScreenStage(
-                frame = frame,
-                state = state,
-            )
+            // ── ① 舞台：渐变框 + 画面 ────────────────────────────────
+            ScreenStage(frame = frame, state = state, tone = tone, statusLabel = statusLabel)
 
-            // ── ② 状态 + 参数 ────────────────────────────────────────
+            // ── ② 状态胶囊 + 数据芯片 ─────────────────────────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StatusPill(
-                    text = when {
-                        state.starting -> stringResource(R.string.setting_virtual_screen_starting)
-                        state.running -> stringResource(R.string.setting_virtual_screen_running)
-                        else -> stringResource(R.string.setting_virtual_screen_stopped)
-                    },
-                    tone = when {
-                        state.starting -> AccessTone.BUSY
-                        state.running -> AccessTone.OK
-                        else -> AccessTone.OFF
-                    },
-                )
+                StatusPill(text = statusLabel, tone = tone)
                 if (state.running) {
                     InfoChip("display", state.displayId.toString(), Modifier.weight(1f))
                     InfoChip("端口", state.port.toString(), Modifier.weight(1f))
@@ -172,115 +174,149 @@ fun SettingVirtualScreenPage() {
             }
 
             if (!state.running) {
-                // 未启动：尺寸 + 镜像 + 启动
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = widthText,
-                        onValueChange = { widthText = it.filter { c -> c.isDigit() } },
-                        label = { Text("W") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = heightText,
-                        onValueChange = { heightText = it.filter { c -> c.isDigit() } },
-                        label = { Text("H") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = fpsText,
-                        onValueChange = { fpsText = it.filter { c -> c.isDigit() } },
-                        label = { Text(stringResource(R.string.setting_virtual_screen_fps)) },
-                        supportingText = {
-                            Text(stringResource(R.string.setting_virtual_screen_fps_hint))
-                        },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = qualityText,
-                        onValueChange = { qualityText = it.filter { c -> c.isDigit() } },
-                        label = { Text(stringResource(R.string.setting_virtual_screen_quality)) },
-                        supportingText = {
-                            Text(stringResource(R.string.setting_virtual_screen_quality_hint))
-                        },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.setting_virtual_screen_mirror),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            text = stringResource(R.string.setting_virtual_screen_mirror_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = mirror, onCheckedChange = { mirror = it })
-                }
-                Button(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            VirtualScreenManager.start(
-                                context = context,
-                                width = widthText.toIntOrNull()?.coerceIn(240, 2160) ?: 720,
-                                height = heightText.toIntOrNull()?.coerceIn(240, 2160) ?: 1280,
-                                mirror = mirror,
-                                fps = fpsText.toIntOrNull()?.coerceIn(1, 60) ?: 15,
-                                quality = qualityText.toIntOrNull()?.coerceIn(10, 100) ?: 80,
-                            )
-                            busy = false
-                        }
-                    },
-                    enabled = !busy && !state.starting,
+                // ── ③ 未运行：参数卡 + 启动 ────────────────────────────
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        if (state.starting) stringResource(R.string.setting_virtual_screen_starting)
-                        else stringResource(R.string.setting_virtual_screen_start)
+                        text = "启动参数",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                     )
-                }
-            } else {
-                // 已启动：操作条
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilledTonalButton(
-                        onClick = { navController.navigate(Screen.VirtualScreenWindow) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text(stringResource(R.string.setting_virtual_screen_window_short)) }
-
-                    FilledTonalButton(
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = widthText,
+                            onValueChange = { widthText = it.filter { c -> c.isDigit() } },
+                            label = { Text("W") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = heightText,
+                            onValueChange = { heightText = it.filter { c -> c.isDigit() } },
+                            label = { Text("H") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = fpsText,
+                            onValueChange = { fpsText = it.filter { c -> c.isDigit() } },
+                            label = { Text(stringResource(R.string.setting_virtual_screen_fps)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = qualityText,
+                            onValueChange = { qualityText = it.filter { c -> c.isDigit() } },
+                            label = { Text(stringResource(R.string.setting_virtual_screen_quality)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.setting_virtual_screen_fps_hint) + " · " +
+                            stringResource(R.string.setting_virtual_screen_quality_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.setting_virtual_screen_mirror),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.setting_virtual_screen_mirror_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = mirror, onCheckedChange = { mirror = it })
+                    }
+                    Button(
                         onClick = {
-                            if (!VirtualScreenOverlay.ensurePermission(context)) {
-                                overlayHint = "已跳转到授权页，允许「显示在其他应用上层」后回来再点一次"
-                            } else if (VirtualScreenOverlay.isShowing()) {
-                                VirtualScreenOverlay.hide()
-                                overlayShowing = false
-                            } else {
-                                VirtualScreenOverlay.show(context)
-                                overlayShowing = VirtualScreenOverlay.isShowing()
-                                overlayHint = if (overlayShowing) "悬浮窗已打开：点顶部白条可拖动/关闭" else "打开失败"
+                            scope.launch {
+                                busy = true
+                                VirtualScreenManager.start(
+                                    context = context,
+                                    width = widthText.toIntOrNull()?.coerceIn(240, 2160) ?: 720,
+                                    height = heightText.toIntOrNull()?.coerceIn(240, 2160) ?: 1280,
+                                    mirror = mirror,
+                                    fps = fpsText.toIntOrNull()?.coerceIn(1, 60) ?: 15,
+                                    quality = qualityText.toIntOrNull()?.coerceIn(10, 100) ?: 80,
+                                )
+                                busy = false
                             }
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text(stringResource(R.string.setting_virtual_screen_overlay_short)) }
+                        enabled = !busy && !state.starting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(18.dp),
+                    ) {
+                        Text(
+                            text = if (state.starting) {
+                                stringResource(R.string.setting_virtual_screen_starting)
+                            } else {
+                                stringResource(R.string.setting_virtual_screen_start)
+                            },
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            } else {
+                // ── ③ 已运行：操作卡 ───────────────────────────────────
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FilledTonalButton(
+                            onClick = { navController.navigate(Screen.VirtualScreenWindow) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(16.dp),
+                        ) { Text(stringResource(R.string.setting_virtual_screen_window_short)) }
 
+                        FilledTonalButton(
+                            onClick = {
+                                if (!VirtualScreenOverlay.ensurePermission(context)) {
+                                    overlayHint = "已跳转到授权页，允许「显示在其他应用上层」后回来再点一次"
+                                } else if (VirtualScreenOverlay.isShowing()) {
+                                    VirtualScreenOverlay.hide()
+                                    overlayShowing = false
+                                } else {
+                                    VirtualScreenOverlay.show(context)
+                                    overlayShowing = VirtualScreenOverlay.isShowing()
+                                    overlayHint = if (overlayShowing) "悬浮窗已打开：点顶部白条可拖动/关闭" else "打开失败"
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(16.dp),
+                        ) { Text(stringResource(R.string.setting_virtual_screen_overlay_short)) }
+                    }
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -291,121 +327,179 @@ fun SettingVirtualScreenPage() {
                             }
                         },
                         enabled = !busy,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error,
                         ),
                     ) { Text(stringResource(R.string.setting_virtual_screen_stop)) }
+                    overlayHint?.let {
+                        Text(text = it, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
 
-                overlayHint?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodySmall)
-                }
-
-                // ── ③ 投送 ────────────────────────────────────────
-                Text(
-                    text = stringResource(R.string.setting_virtual_screen_launch_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                // ── ④ 投送卡 ─────────────────────────────────────────
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    OutlinedTextField(
-                        value = packageInput,
-                        onValueChange = { packageInput = it.trim() },
-                        label = { Text(stringResource(R.string.setting_virtual_screen_launch_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        text = stringResource(R.string.setting_virtual_screen_launch_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                     )
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                val result = VirtualScreenManager.launchApp(context, packageInput)
-                                launchMessage = if (result.ok) "已投送：${result.message}" else result.message
-                                busy = false
-                            }
-                        },
-                        enabled = !busy && packageInput.isNotBlank() && !state.mirror,
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text(stringResource(R.string.setting_virtual_screen_launch)) }
-                }
-                launchMessage?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodySmall)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = packageInput,
+                            onValueChange = { packageInput = it.trim() },
+                            label = { Text(stringResource(R.string.setting_virtual_screen_launch_hint)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    val result = VirtualScreenManager.launchApp(context, packageInput)
+                                    launchMessage = if (result.ok) "已投送：${result.message}" else result.message
+                                    busy = false
+                                }
+                            },
+                            enabled = !busy && packageInput.isNotBlank() && !state.mirror,
+                            shape = RoundedCornerShape(16.dp),
+                        ) { Text(stringResource(R.string.setting_virtual_screen_launch)) }
+                    }
+                    launchMessage?.let {
+                        Text(text = it, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
-
         }
     }
 }
 
-/** 画面舞台：黑底 + 等比画面 + 右下角参数。 */
+/** 画面舞台：状态色渐变外框 + 黑底舞台 + 左上 LIVE 标 / 右下分辨率。 */
 @Composable
 private fun ScreenStage(
     frame: Bitmap?,
     state: VirtualScreenManager.State,
+    tone: AccessTone,
+    statusLabel: String,
 ) {
     val aspect = if (state.height > 0) {
         state.width.toFloat() / state.height.toFloat()
     } else {
         9f / 16f
     }
+    val tint = tone.tint()
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(aspect)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
-    ) {
-        val bitmap = frame
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.setting_virtual_screen_no_preview),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.5f),
-            )
-        }
-
-        if (state.running) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(Color(0xFF4CAF50), CircleShape)
+            .clip(RoundedCornerShape(32.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        tint.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                    )
                 )
+            )
+            .padding(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspect)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.Black),
+            contentAlignment = Alignment.Center,
+        ) {
+            val bitmap = frame
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (!state.running) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = HugeIcons.SmartPhone01,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                        tint = Color.White.copy(alpha = 0.28f),
+                    )
+                    Text(
+                        text = stringResource(R.string.setting_virtual_screen_no_preview),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.5f),
+                    )
+                }
+            } else {
                 Text(
-                    text = "LIVE",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color.White,
+                    text = stringResource(R.string.setting_virtual_screen_no_preview),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.5f),
                 )
             }
-            Text(
-                text = "display ${state.displayId} · ${state.width}×${state.height}",
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                color = Color.White.copy(alpha = 0.75f),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp),
-            )
+
+            // 左上角：运行中点亮的 LIVE 标
+            if (state.running) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(Color(0xFF34C759), CircleShape)
+                    )
+                    Text(
+                        text = "LIVE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color.White,
+                    )
+                }
+                Text(
+                    text = "display ${state.displayId} · ${state.width}×${state.height}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = Color.White.copy(alpha = 0.75f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            } else {
+                // 未运行时也要一眼看出状态：左下角红/琥珀色状态胶囊
+                Box(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                    StatusPill(text = statusLabel, tone = tone)
+                }
+            }
         }
     }
 }
