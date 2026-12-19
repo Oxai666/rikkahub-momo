@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Alert01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Shield01
 import me.rerere.rikkahub.R
@@ -59,6 +60,7 @@ import me.rerere.rikkahub.ui.components.ui.StatusDotBox
 import me.rerere.rikkahub.ui.components.ui.StatusPill
 import me.rerere.rikkahub.ui.components.ui.tint
 import me.rerere.rikkahub.ui.theme.CustomColors
+import me.rerere.rikkahub.utils.plus
 import me.rerere.ui.components.RikkaConfirmDialog
 import org.koin.compose.koinInject
 
