@@ -243,7 +243,17 @@ class SettingsStore internal constructor(
         // 整份设置的 JSON 解码很重，不能放在主线程
         scope.launch(Dispatchers.Default) {
             state.value = try {
-                preferencesFlow.first().toSettings().normalized()
+                val preferences = preferencesFlow.first()
+                val loaded = preferences.toSettings().normalized()
+                // 老数据里的 apiKey / key pool 还是明文，读盘时只在内存里解密，盘上没变。
+                // 一次性重写必须在这里做完，等 state 交出去就晚了：
+                // 一是这时 update 还堵在 awaitLoaded 上，迁移和用户写入天然串行，不会再插进别人的写盘之间；
+                // 二是判断要不要迁移只看启动读盘那一份，不再重读盘 —— 别处刚写进去的设置会被当成
+                // 没加密的明文又写一遍（JVM 单测里没有 Keystore，加密会退回明文）。
+                // 失败只记日志，不挡启动。
+                runCatching { migrateSecretsToCipherOnce(preferences, loaded) }
+                    .onFailure { runCatching { Log.w(TAG, "secret migration failed", it) } }
+                loaded
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -252,27 +262,24 @@ class SettingsStore internal constructor(
                 Runtime.getRuntime().halt(1)
                 throw e
             }
-            // 老数据里的 apiKey / key pool 还是明文，读盘时只在内存里解密，盘上没变。
-            // 这里补一次性重写把密文落地；失败只记日志，不挡启动。
-            runCatching { migrateSecretsToCipherOnce() }
-                .onFailure { runCatching { Log.w(TAG, "secret migration failed", it) } }
         }
     }
 
     /**
      * 一次性把盘上的明文 secret 重写成密文（见 [jsonHasPlaintextSecret]）。
      *
-     * 只写 providers / keyPools 两个字段，并且只有真的存在明文时才写：
+     * 只写 providers / keyPools 两个字段，并且只有启动读盘那一份里真的存在明文时才写：
      * 新装（一个 key 都没有）和已经加密过的数据都不产生写盘。
-     * 写的是 [state] 里那份（已经是解密后的明文），编码时 [sealedJson] 会再加密一遍。
+     *
+     * [preferences] 和 [current] 都是启动读盘时那一份（还没交给界面），这里不重读盘：
+     * 重读会把别处刚写进去的设置当成待迁移的明文，多写一次。写的是 [current] 里那份（已经是
+     * 解密后的明文），编码时 [sealedJson] 会再加密一遍。
      */
-    private suspend fun migrateSecretsToCipherOnce() {
+    private suspend fun migrateSecretsToCipherOnce(preferences: Preferences, current: Settings) {
+        val hasPlaintext = jsonHasPlaintextSecret(preferences[PROVIDERS]) ||
+            jsonHasPlaintextSecret(preferences[KEY_POOLS])
+        if (!hasPlaintext) return
         persistMutex.withLock {
-            val preferences = dataStore.data.first()
-            val hasPlaintext = jsonHasPlaintextSecret(preferences[PROVIDERS]) ||
-                jsonHasPlaintextSecret(preferences[KEY_POOLS])
-            if (!hasPlaintext) return@withLock
-            val current = state.value
             dataStore.edit { editable ->
                 SETTINGS_FIELDS
                     .filter { it.key == PROVIDERS || it.key == KEY_POOLS }

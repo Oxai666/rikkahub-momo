@@ -19,7 +19,9 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import me.rerere.ai.provider.ProviderSetting
 import me.rerere.rikkahub.data.model.Lorebook
+import me.rerere.rikkahub.utils.JsonInstant
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,6 +132,23 @@ class SettingsStoreTest {
         assertEquals(2, opened.disk.writes.get())
         assertEquals(9050, store.settingsFlow.value.webServerPort)
         assertEquals(9050, reopened().webServerPort)
+    }
+
+    @Test
+    fun `plaintext secrets on disk are sealed once before the settings are exposed`() = runBlocking {
+        // 老版本把 apiKey 明文写在盘上。这里直接放一份明文 JSON，不依赖 Keystore 在单测里能不能用。
+        // 先声明成 List<ProviderSetting>，编码才会走 sealed 基类、JSON 里才带 "type" 判别字段
+        val seeded: List<ProviderSetting> = listOf(ProviderSetting.OpenAI(apiKey = "sk-plaintext"))
+        val plaintext = JsonInstant.encodeToString(seeded)
+        open().disk.edit { it[SettingsStore.PROVIDERS] = plaintext }
+
+        val opened = open()
+        opened.store.awaitLoaded()
+
+        // 迁移得在 state 交出去之前写完，之后不再补写
+        assertEquals(1, opened.disk.writes.get())
+        opened.store.update { it.copy(titlePrompt = "next") }
+        assertEquals(2, opened.disk.writes.get())
     }
 
     @Test
