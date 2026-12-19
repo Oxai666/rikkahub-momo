@@ -223,6 +223,7 @@ mcp__<server>__<tool>
 | `PLAN_MODE.md` | 跟 `PlanModePolicy` 对齐（放行 `update_plan` 只许列 pending 提纲、工具表已被滤成只读）；补：模式是客户端开关（规程不注入就是执行轮）、`ask_user` 只在工具表里有才用/不用于审批/没回答就按最佳判断继续/没有就一句纯文本问、计划步骤用 `##` 小节 + `1.` 有序列表（`ProposedPlanParser` 照这个渲染步骤卡） |
 | **提供商信息与余额**（卡片底部显示当前会话所选模型所属的提供商头像、名称；配置里开启额度查询才显示余额） | `[新增]` |
 | **FLIT 聊天细节**（双层胶囊输入栏、内联加号面板、裸图标顶栏、28dp 过程卡 / 代码块 / 方案卡、文件预览 sheet、36dp 分组头像） | `[新增]` |
+| **权限 / 工具页渐变状态大卡**（`ui/components/ui/AccessHero.kt`：状态色 绿=运行/可用、红=未运行/不可用、琥珀=待一步、灰=关闭；32dp 主色渐变卡 + 装饰圆 + 状态胶囊 + InfoChip + 通栏按钮、`StepStatusRow` 步骤行、`StatusDotBox` 行首圆点；Shizuku / Termux / Root 控制台与保活区 / 虚拟屏 / 子代理 / 浏览器工具 / 工具授权 / 定时任务列表与编辑页都换了） | `[新增]` |
 | **Root 终端 UI**（全屏 Termux 页面、聊天内 pty 工具卡、用户接管/交还、**底部两排按键**：`Esc / - Home ↑ End PgUp` + `Tab Ctrl Alt ← ↓ → PgDn`（Ctrl/Alt 为粘滞修饰键，点一下亮起、敲下一字符自动松开并带上 Ctrl/Alt，方向键在 Ctrl 亮时发 Ctrl-方向键）；清屏/粘贴挪到标题栏；顶栏多 PTY 标签横向滚动，显示运行/退出、未读红点和接管状态） | `[新增]` |
 | 接管状态修正 | 退出终端页面不再自动 `handBackToAi`（以前 `DisposableEffect.onDispose` 会把用户的接管撤掉，关掉终端再进来就没了）；接管状态只由「交还」按钮或结束会话改变 | `[修]` |
 | **保活与诊断页**（specialUse 前台服务、WakeLock、电池优化、OEM 自启动、Phantom Process 限制） | `[新增]` |
