@@ -5,18 +5,19 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import me.rerere.rikkahub.ui.context.rememberSafeLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.ui.toast.ToastType
 import kotlinx.coroutines.launch
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Copy01
@@ -49,11 +50,16 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.tools.local.PermissionHelper
 import me.rerere.rikkahub.data.ai.tools.local.TermuxIntegration
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.AccessHeroCard
+import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.InfoChip
+import me.rerere.rikkahub.ui.components.ui.StatusDotBox
 import me.rerere.rikkahub.ui.context.LocalToaster
+import me.rerere.rikkahub.ui.context.rememberSafeLauncherForActivityResult
 import me.rerere.rikkahub.ui.theme.CustomColors
+import me.rerere.ui.toast.ToastType
 import org.koin.androidx.compose.koinViewModel
-import androidx.compose.material3.TopAppBar
 
 /**
  * Settings -> Termux. Four sections:
@@ -144,12 +150,37 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
                     .imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val appInstalled = integrationState != TermuxIntegration.State.NOT_INSTALLED
+            val hasPermission = integrationState == TermuxIntegration.State.READY
+            val heroTone = when {
+                hasPermission && lastVerifiedOk -> AccessTone.OK
+                appInstalled -> AccessTone.WARN
+                else -> AccessTone.OFF
+            }
+            AccessHeroCard(
+                icon = Icons.Rounded.Terminal,
+                title = stringResource(R.string.setting_termux_title),
+                status = when {
+                    !appInstalled -> "未安装"
+                    !hasPermission -> "待授权"
+                    lastVerifiedOk -> "已验证可用"
+                    else -> "已就绪，待验证"
+                },
+                tone = heroTone,
+                subtitle = "通过 Termux 执行命令、开 tmux 持久会话",
+                content = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoChip("应用", if (appInstalled) "已安装" else "未安装", Modifier.weight(1f))
+                        InfoChip("权限", if (hasPermission) "已授予" else "未授予", Modifier.weight(1f))
+                        InfoChip("验证", if (lastVerifiedOk) "通过" else "未验证", Modifier.weight(1f))
+                    }
+                },
+            )
+
             // Section 1: Status
             CardGroup(
                 title = { Text(stringResource(R.string.setting_termux_section_status)) },
             ) {
-                val appInstalled = integrationState != TermuxIntegration.State.NOT_INSTALLED
-                val hasPermission = integrationState == TermuxIntegration.State.READY
 
                 item(
                     onClick = {
@@ -189,9 +220,7 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
                         )
                     },
                     leadingContent = {
-                        StatusDot(
-                            color = if (appInstalled) StatusColor.Green else StatusColor.Red,
-                        )
+                        StatusDotBox(tone = if (appInstalled) AccessTone.OK else AccessTone.ERROR)
                     },
                 )
                 item(
@@ -238,9 +267,7 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
                         )
                     },
                     leadingContent = {
-                        StatusDot(
-                            color = if (hasPermission) StatusColor.Green else StatusColor.Red,
-                        )
+                        StatusDotBox(tone = if (hasPermission) AccessTone.OK else AccessTone.ERROR)
                     },
                 )
                 item(
@@ -325,13 +352,12 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
                         )
                     },
                     leadingContent = {
-                        StatusDot(
-                            color =
-                                when {
-                                    lastVerifiedOk -> StatusColor.Green
-                                    integrationState == TermuxIntegration.State.READY -> StatusColor.Orange
-                                    else -> StatusColor.Red
-                                },
+                        StatusDotBox(
+                            tone = when {
+                                lastVerifiedOk -> AccessTone.OK
+                                integrationState == TermuxIntegration.State.READY -> AccessTone.WARN
+                                else -> AccessTone.ERROR
+                            },
                         )
                     },
                 )
@@ -441,28 +467,6 @@ fun SettingTermuxPage(vm: SettingTermuxViewModel = koinViewModel()) {
             }
 
         }
-    }
-}
-
-private enum class StatusColor { Green, Orange, Red }
-
-@Composable
-private fun StatusDot(color: StatusColor) {
-    val tint =
-        when (color) {
-            StatusColor.Green -> MaterialTheme.colorScheme.primary
-            StatusColor.Orange -> MaterialTheme.colorScheme.tertiary
-            StatusColor.Red -> MaterialTheme.colorScheme.error
-        }
-    // Simple colored circle. size() is required — without it the Canvas measures 0x0 and
-    // nothing renders. Matches the Canvas(Modifier.size(10.dp)) pattern in AssistantLocalToolPage.
-    androidx.compose.foundation.Canvas(
-        modifier =
-            Modifier
-                .size(10.dp)
-                .padding(end = 4.dp, top = 2.dp),
-    ) {
-        drawCircle(color = tint)
     }
 }
 

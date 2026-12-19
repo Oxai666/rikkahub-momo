@@ -1,12 +1,9 @@
 package me.rerere.rikkahub.ui.pages.setting.browser
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.Alignment
-import me.rerere.rikkahub.browser.BrowserSearchEngines
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,10 +11,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -36,14 +37,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.ui.toast.ToastType
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.browser.BrowserActivity
+import me.rerere.rikkahub.browser.BrowserSearchEngines
 import me.rerere.rikkahub.browser.BrowserToolDefaults
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.AccessHeroCard
+import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.InfoChip
+import me.rerere.rikkahub.ui.components.ui.StatusDotBox
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.CustomColors
+import me.rerere.ui.toast.ToastType
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -158,6 +164,27 @@ fun SettingBrowserPage(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val enabledCount = BrowserToolDefaults.ALL_TOOLS.count { name ->
+                toolStates[name] ?: BrowserToolDefaults.DEFAULT_ENABLED[name] ?: false
+            }
+            AccessHeroCard(
+                icon = Icons.Rounded.TravelExplore,
+                title = stringResource(R.string.setting_browser_title),
+                status = if (enabledCount == 0) "工具全关" else "已开 $enabledCount 个工具",
+                tone = if (enabledCount == 0) AccessTone.OFF else AccessTone.OK,
+                subtitle = "内置多标签浏览器 + 页面读取 / 操作工具，模型能自己开网页",
+                content = {
+                    val allTools = BrowserToolDefaults.ALL_TOOLS
+                    val readCount = BrowserToolDefaults.READ_TOOLS.count { it in allTools }
+                    val writeCount = BrowserToolDefaults.WRITE_TOOLS.count { it in allTools }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoChip("读", readCount.toString(), Modifier.weight(1f))
+                        InfoChip("写", writeCount.toString(), Modifier.weight(1f))
+                        InfoChip("已开", "$enabledCount / ${allTools.size}", Modifier.weight(1f))
+                    }
+                },
+            )
+
             // Section: Browser
             CardGroup(
                 title = { Text(stringResource(R.string.setting_browser_section_browser)) },
@@ -313,6 +340,9 @@ private fun ToolCategorySection(
             item(
                 headlineContent = { Text(toolDisplayTitle(toolName)) },
                 supportingContent = { Text(toolDisplayDesc(toolName)) },
+                leadingContent = {
+                    StatusDotBox(tone = if (checked) AccessTone.OK else AccessTone.OFF)
+                },
                 trailingContent = {
                     Switch(
                         checked = checked,

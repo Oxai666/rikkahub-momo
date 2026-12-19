@@ -2,17 +2,18 @@ package me.rerere.rikkahub.ui.pages.setting.shizuku
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,16 +30,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import me.rerere.ui.toast.ToastType
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.shizuku.ShizukuManager
 import me.rerere.rikkahub.shizuku.ShizukuStatus
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.AccessHeroCard
+import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.InfoChip
+import me.rerere.rikkahub.ui.components.ui.SettingsGroup
+import me.rerere.rikkahub.ui.components.ui.StepStatusRow
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.CustomColors
+import me.rerere.ui.toast.ToastType
 import rikka.shizuku.Shizuku
-import androidx.compose.material3.TopAppBar
 
 // `moe.shizuku.manager` is only the Java namespace / permission prefix, never an installed
 // package; the real application id is `moe.shizuku.privileged.api` (verified with
@@ -120,14 +125,45 @@ fun SettingShizukuPage() {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CardGroup(
-                title = { Text(stringResource(R.string.setting_shizuku_section_status)) },
-            ) {
-                val appInstalled = status != ShizukuStatus.NOT_INSTALLED
-                val serviceRunning = status == ShizukuStatus.PERMISSION_DENIED || status == ShizukuStatus.READY
-                val permissionGranted = status == ShizukuStatus.READY
+            val appInstalled = status != ShizukuStatus.NOT_INSTALLED
+            val serviceRunning = status == ShizukuStatus.PERMISSION_DENIED || status == ShizukuStatus.READY
+            val permissionGranted = status == ShizukuStatus.READY
+            val tone = when {
+                permissionGranted -> AccessTone.OK
+                appInstalled -> AccessTone.WARN
+                else -> AccessTone.OFF
+            }
+            AccessHeroCard(
+                icon = Icons.Rounded.Terminal,
+                title = stringResource(R.string.setting_shizuku_title),
+                status = when (status) {
+                    ShizukuStatus.READY -> "已就绪"
+                    ShizukuStatus.PERMISSION_DENIED -> "等待授权"
+                    ShizukuStatus.NOT_RUNNING -> "服务未运行"
+                    ShizukuStatus.NOT_INSTALLED -> "未安装"
+                },
+                tone = tone,
+                subtitle = "以 shell（adb）身份执行系统命令，不需要 root",
+                content = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoChip("应用", if (appInstalled) "已安装" else "未安装", Modifier.weight(1f))
+                        InfoChip("服务", if (serviceRunning) "运行中" else "未运行", Modifier.weight(1f))
+                        InfoChip("授权", if (permissionGranted) "已授予" else "未授予", Modifier.weight(1f))
+                    }
+                },
+            )
 
-                item(
+            SettingsGroup(title = stringResource(R.string.setting_shizuku_section_status)) {
+                StepStatusRow(
+                    index = 1,
+                    title = stringResource(R.string.setting_shizuku_status_app),
+                    subtitle = if (appInstalled) {
+                        stringResource(R.string.setting_shizuku_status_app_installed)
+                    } else {
+                        stringResource(R.string.setting_shizuku_status_app_missing)
+                    },
+                    done = appInstalled,
+                    tone = if (appInstalled) AccessTone.OK else AccessTone.ERROR,
                     onClick = {
                         runCatching {
                             val launchIntent = ctx.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
@@ -140,30 +176,28 @@ fun SettingShizukuPage() {
                             )
                         }
                     },
-                    headlineContent = { Text(stringResource(R.string.setting_shizuku_status_app)) },
-                    supportingContent = {
-                        Text(
-                            if (appInstalled) stringResource(R.string.setting_shizuku_status_app_installed)
-                            else stringResource(R.string.setting_shizuku_status_app_missing)
-                        )
-                    },
-                    leadingContent = {
-                        StatusDot(color = if (appInstalled) StatusColor.Green else StatusColor.Red)
-                    },
                 )
-                item(
-                    headlineContent = { Text(stringResource(R.string.setting_shizuku_status_service)) },
-                    supportingContent = {
-                        Text(
-                            if (serviceRunning) stringResource(R.string.setting_shizuku_status_service_running)
-                            else stringResource(R.string.setting_shizuku_status_service_not_running)
-                        )
+                StepStatusRow(
+                    index = 2,
+                    title = stringResource(R.string.setting_shizuku_status_service),
+                    subtitle = if (serviceRunning) {
+                        stringResource(R.string.setting_shizuku_status_service_running)
+                    } else {
+                        stringResource(R.string.setting_shizuku_status_service_not_running)
                     },
-                    leadingContent = {
-                        StatusDot(color = if (serviceRunning) StatusColor.Green else StatusColor.Red)
-                    },
+                    done = serviceRunning,
+                    tone = if (serviceRunning) AccessTone.OK else AccessTone.ERROR,
                 )
-                item(
+                StepStatusRow(
+                    index = 3,
+                    title = stringResource(R.string.setting_shizuku_status_permission),
+                    subtitle = if (permissionGranted) {
+                        stringResource(R.string.setting_shizuku_status_permission_granted)
+                    } else {
+                        stringResource(R.string.setting_shizuku_status_permission_missing)
+                    },
+                    done = permissionGranted,
+                    tone = if (permissionGranted) AccessTone.OK else AccessTone.WARN,
                     onClick = {
                         if (!serviceRunning) {
                             toaster.show(
@@ -173,16 +207,6 @@ fun SettingShizukuPage() {
                         } else {
                             ShizukuManager.requestPermission()
                         }
-                    },
-                    headlineContent = { Text(stringResource(R.string.setting_shizuku_status_permission)) },
-                    supportingContent = {
-                        Text(
-                            if (permissionGranted) stringResource(R.string.setting_shizuku_status_permission_granted)
-                            else stringResource(R.string.setting_shizuku_status_permission_missing)
-                        )
-                    },
-                    leadingContent = {
-                        StatusDot(color = if (permissionGranted) StatusColor.Green else StatusColor.Red)
                     },
                 )
             }
@@ -196,22 +220,5 @@ fun SettingShizukuPage() {
                 )
             }
         }
-    }
-}
-
-private enum class StatusColor { Green, Red }
-
-@Composable
-private fun StatusDot(color: StatusColor) {
-    val tint = when (color) {
-        StatusColor.Green -> MaterialTheme.colorScheme.primary
-        StatusColor.Red -> MaterialTheme.colorScheme.error
-    }
-    Canvas(
-        modifier = Modifier
-            .size(10.dp)
-            .padding(end = 4.dp, top = 2.dp),
-    ) {
-        drawCircle(color = tint)
     }
 }

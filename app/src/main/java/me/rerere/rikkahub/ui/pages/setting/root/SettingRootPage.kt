@@ -2,20 +2,18 @@ package me.rerere.rikkahub.ui.pages.setting.root
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -39,7 +36,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,11 +47,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
-import me.rerere.rikkahub.data.root.RootPreferences
 import me.rerere.rikkahub.data.pty.RootPtySessionRegistry
+import me.rerere.rikkahub.data.root.RootPreferences
 import me.rerere.rikkahub.data.root.RootPtyProbe
 import me.rerere.rikkahub.data.root.RootShell
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.AccessHeroCard
+import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 import org.koin.compose.koinInject
@@ -130,7 +128,36 @@ fun SettingRootPage() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // ── 状态 ──────────────────────────────────────────────
-            RootStatusBlock(probing = probing, probe = probe)
+            val rootAvailable = probe?.available == true
+            AccessHeroCard(
+                icon = Icons.Rounded.Terminal,
+                title = stringResource(R.string.setting_root_title),
+                status = when {
+                    probing -> stringResource(R.string.setting_root_probing)
+                    rootAvailable -> stringResource(R.string.setting_root_status_available)
+                    else -> stringResource(R.string.setting_root_status_unavailable)
+                },
+                tone = when {
+                    probing -> AccessTone.BUSY
+                    rootAvailable -> AccessTone.OK
+                    else -> AccessTone.ERROR
+                },
+                subtitle = probe?.suPath ?: stringResource(R.string.setting_root_su_not_found),
+                actionLabel = stringResource(R.string.setting_root_recheck),
+                actionEnabled = !probing,
+                onAction = { refresh() },
+                content = {
+                    val detail = probe?.detail
+                    if (!probing && !detail.isNullOrBlank()) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+            )
 
             // ── su 命令 ───────────────────────────────────────────
             Text(
@@ -174,42 +201,33 @@ fun SettingRootPage() {
             }
 
             // ── 测试 ──────────────────────────────────────────────
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = { refresh() },
-                    enabled = !probing,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(stringResource(R.string.setting_root_recheck)) }
-
-                Button(
-                    onClick = {
-                        scope.launch {
-                            testRunning = true
-                            testOutput = withContext(Dispatchers.IO) {
-                                val result = RootShell.exec("id; echo ---; getprop ro.product.model")
-                                buildString {
-                                    append("$ ")
-                                    append("id; echo ---; getprop ro.product.model")
-                                    append('\n')
-                                    if (result.stdout.isNotBlank()) append(result.stdout.trim()).append('\n')
-                                    if (result.stderr.isNotBlank()) append("stderr: ").append(result.stderr.trim()).append('\n')
-                                    append("[exit ${result.exitCode}]")
-                                    if (result.timedOut) append(" (timeout)")
-                                }
+            Button(
+                onClick = {
+                    scope.launch {
+                        testRunning = true
+                        testOutput = withContext(Dispatchers.IO) {
+                            val result = RootShell.exec("id; echo ---; getprop ro.product.model")
+                            buildString {
+                                append("$ ")
+                                append("id; echo ---; getprop ro.product.model")
+                                append('\n')
+                                if (result.stdout.isNotBlank()) append(result.stdout.trim()).append('\n')
+                                if (result.stderr.isNotBlank()) append("stderr: ").append(result.stderr.trim()).append('\n')
+                                append("[exit ${result.exitCode}]")
+                                if (result.timedOut) append(" (timeout)")
                             }
-                            testRunning = false
                         }
-                    },
-                    enabled = !testRunning && probe?.available == true,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Text(
-                        if (testRunning) stringResource(R.string.setting_root_testing)
-                        else stringResource(R.string.setting_root_test)
-                    )
-                }
+                        testRunning = false
+                    }
+                },
+                enabled = !testRunning && probe?.available == true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Text(
+                    if (testRunning) stringResource(R.string.setting_root_testing)
+                    else stringResource(R.string.setting_root_test)
+                )
             }
 
             Button(
@@ -263,50 +281,6 @@ fun SettingRootPage() {
             Text(
                 text = stringResource(R.string.setting_root_tool_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/** 状态块：一个圆点 + 一句结论 + 等宽的命令路径。 */
-@Composable
-private fun RootStatusBlock(probing: Boolean, probe: RootShell.Probe?) {
-    val available = probe?.available == true
-    val (dotColor, headline) = when {
-        probing -> MaterialTheme.colorScheme.tertiary to stringResource(R.string.setting_root_probing)
-        available -> Color(0xFF4CAF50) to stringResource(R.string.setting_root_status_available)
-        else -> MaterialTheme.colorScheme.error to stringResource(R.string.setting_root_status_unavailable)
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .background(dotColor, CircleShape)
-            )
-            Text(
-                text = headline,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-
-        Text(
-            text = probe?.suPath ?: stringResource(R.string.setting_root_su_not_found),
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        val detail = probe?.detail
-        if (!probing && !detail.isNullOrBlank()) {
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

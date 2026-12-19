@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -40,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.uuid.Uuid
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
@@ -58,7 +59,10 @@ import me.rerere.rikkahub.subagent.SubAgentProfile
 import me.rerere.rikkahub.ui.components.ai.ModelSelector
 import me.rerere.rikkahub.ui.components.ai.WorkspaceSelectSheet
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.AccessHeroCard
+import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.InfoChip
 import me.rerere.rikkahub.ui.components.ui.Tag
 import me.rerere.rikkahub.ui.components.ui.TagType
 import me.rerere.rikkahub.ui.components.ui.cardGroupItemShape
@@ -67,6 +71,7 @@ import me.rerere.rikkahub.ui.hooks.useEditState
 import me.rerere.rikkahub.ui.theme.CustomColors
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import kotlin.uuid.Uuid
 
 /**
  * 工具白名单的快捷芯片（顺序即展示顺序）：只读 → 工作区写 → 继承全部。
@@ -150,6 +155,24 @@ fun SettingSubAgentsPage(vm: SettingVM = koinViewModel()) {
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            AccessHeroCard(
+                icon = Icons.Rounded.Hub,
+                title = "子代理",
+                status = if (profiles.isEmpty()) "只用内置预设" else "${profiles.size} 个自建",
+                tone = if (profiles.isEmpty()) AccessTone.OFF else AccessTone.OK,
+                subtitle = "把独立任务派给独立上下文的代理跑，结果回一段摘要",
+                content = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoChip("内置预设", SubAgentPresets.all().size.toString(), Modifier.weight(1f))
+                        InfoChip("自建 profile", profiles.size.toString(), Modifier.weight(1f))
+                        val defaultWs = workspaces
+                            .find { it.id == settings.subAgentDefaultWorkspaceId?.toString() }
+                            ?.name
+                        InfoChip("默认工作区", defaultWs ?: "未绑定", Modifier.weight(1f))
+                    }
+                },
+            )
+
             CardGroup {
                 item(
                     onClick = { showDefaultWorkspaceSheet = true },

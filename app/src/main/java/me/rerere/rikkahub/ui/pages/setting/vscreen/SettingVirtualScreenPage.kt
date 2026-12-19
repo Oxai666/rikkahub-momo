@@ -46,7 +46,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +58,9 @@ import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.vscreen.VirtualScreenManager
 import me.rerere.rikkahub.data.vscreen.VirtualScreenOverlay
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.AccessTone
+import me.rerere.rikkahub.ui.components.ui.InfoChip
+import me.rerere.rikkahub.ui.components.ui.StatusPill
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 
@@ -141,17 +143,32 @@ fun SettingVirtualScreenPage() {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StatusDot(state = state)
-                state.error?.let { err ->
-                    Text(
-                        text = err,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                StatusPill(
+                    text = when {
+                        state.starting -> stringResource(R.string.setting_virtual_screen_starting)
+                        state.running -> stringResource(R.string.setting_virtual_screen_running)
+                        else -> stringResource(R.string.setting_virtual_screen_stopped)
+                    },
+                    tone = when {
+                        state.starting -> AccessTone.BUSY
+                        state.running -> AccessTone.OK
+                        else -> AccessTone.OFF
+                    },
+                )
+                if (state.running) {
+                    InfoChip("display", state.displayId.toString(), Modifier.weight(1f))
+                    InfoChip("端口", state.port.toString(), Modifier.weight(1f))
+                    InfoChip("尺寸", "${state.width}×${state.height}", Modifier.weight(1f))
                 }
+            }
+            state.error?.let { err ->
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
 
             if (!state.running) {
@@ -340,7 +357,7 @@ private fun ScreenStage(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
@@ -361,6 +378,25 @@ private fun ScreenStage(
         }
 
         if (state.running) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(Color(0xFF4CAF50), CircleShape)
+                )
+                Text(
+                    text = "LIVE",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = Color.White,
+                )
+            }
             Text(
                 text = "display ${state.displayId} · ${state.width}×${state.height}",
                 style = MaterialTheme.typography.labelSmall,
@@ -371,31 +407,5 @@ private fun ScreenStage(
                     .padding(10.dp),
             )
         }
-    }
-}
-
-/** 一个圆点 + 一句话，比列表项更能一眼看出状态。 */
-@Composable
-private fun StatusDot(state: VirtualScreenManager.State) {
-    val (color, label) = when {
-        state.starting -> MaterialTheme.colorScheme.tertiary to
-            stringResource(R.string.setting_virtual_screen_starting)
-        state.running -> Color(0xFF4CAF50) to
-            stringResource(R.string.setting_virtual_screen_running)
-        else -> MaterialTheme.colorScheme.outline to
-            stringResource(R.string.setting_virtual_screen_stopped)
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(9.dp)
-                .background(color, CircleShape)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp),
-        )
     }
 }

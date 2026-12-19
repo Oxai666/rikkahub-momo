@@ -3,6 +3,8 @@ package me.rerere.rikkahub.scheduled.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -31,9 +34,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -191,6 +196,7 @@ fun ScheduledTaskEditorScreen(taskId: String, vm: ScheduledTasksViewModel = koin
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.scheduled_task_name)) },
                 singleLine = true,
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -199,6 +205,7 @@ fun ScheduledTaskEditorScreen(taskId: String, vm: ScheduledTasksViewModel = koin
                 onValueChange = { prompt = it },
                 label = { Text(stringResource(R.string.scheduled_task_prompt)) },
                 minLines = 3,
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -216,12 +223,22 @@ fun ScheduledTaskEditorScreen(taskId: String, vm: ScheduledTasksViewModel = koin
             }
 
             // 发到哪：新对话 / 接续会话
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.scheduled_task_mode),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
                     FilterChip(
                         selected = mode == ScheduledTaskMode.NEW_CHAT,
                         onClick = { mode = ScheduledTaskMode.NEW_CHAT },
@@ -254,12 +271,22 @@ fun ScheduledTaskEditorScreen(taskId: String, vm: ScheduledTasksViewModel = koin
             }
 
             // 重复方式
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.scheduled_task_repeat),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
                     val current = repeatOf()
                     FilterChip(
                         selected = current == ScheduledTaskRepeat.DAILY,
@@ -295,7 +322,10 @@ fun ScheduledTaskEditorScreen(taskId: String, vm: ScheduledTasksViewModel = koin
                     )
                 }
                 if (repeatOf() == ScheduledTaskRepeat.CUSTOM) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    ) {
                         WEEKDAY_LABELS.forEach { (day, label) ->
                             FilterChip(
                                 selected = day in weekdays,
@@ -325,31 +355,41 @@ fun ScheduledTaskEditorScreen(taskId: String, vm: ScheduledTasksViewModel = koin
                 }
             }
 
-            // 时间
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.scheduled_task_time),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = {
-                    TimePickerDialog(context, { _, h, m ->
-                        hour = h
-                        minute = m
-                    }, hour, minute, true).show()
-                }) {
-                    Text("%02d:%02d".format(hour, minute))
+            // 时间 + 启用：同一张卡里的两行
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.scheduled_task_time),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        TimePickerDialog(context, { _, h, m ->
+                            hour = h
+                            minute = m
+                        }, hour, minute, true).show()
+                    }) {
+                        Text(
+                            text = "%02d:%02d".format(hour, minute),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
-            }
-
-            // 启用
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.scheduled_task_enabled),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(checked = enabled, onCheckedChange = { enabled = it })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.scheduled_task_enabled),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
             }
 
             if (taskId.isNotBlank()) {
