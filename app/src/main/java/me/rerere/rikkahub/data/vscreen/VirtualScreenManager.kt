@@ -10,6 +10,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.data.root.RootShell
 import me.rerere.rikkahub.shizuku.ShizukuManager
@@ -74,7 +76,18 @@ object VirtualScreenManager {
     private var activeDisplayId: Int = -1
 
     @Volatile
-    private var streamEnabled: Boolean = false
+    private var streamWanted: Boolean = false
+    private val streamMutex = Mutex()
+
+    // 帧缓存：config(SPS/PPS) + 最近一个完整 GOP（关键帧起），给新挂上的解码器回放，
+    // 这样画面静止时切换大窗/展开小窗也能立刻出图（不用等下一次屏幕刷新）。
+    private val frameLock = Any()
+    private var cachedConfig: ByteArray? = null
+    private val cachedGop = ArrayDeque<ByteArray>()
+    private var cachedGopBytes = 0
+
+    private const val MAX_GOP_FRAMES = 120
+    private const val MAX_GOP_BYTES = 12 * 1024 * 1024
 
     private const val PREFS = "rikkahub.vscreen"
     private const val KEY_WIDTH = "width"
@@ -111,7 +124,41 @@ object VirtualScreenManager {
     }
 
     private fun dispatchFrame(data: ByteArray, isConfig: Boolean, ptsUs: Long) {
-        listeners.forEach { listener -> runCatching { listener.onVideoFrame(data, isConfig, ptsUs) } }
+        synchronized(frameLock) {
+            recordFrameLocked(data, isConfig)
+            listeners.forEach { listener -> runCatching { listener.onVideoFrame(data, isConfig, ptsUs) } }
+        }
+    }
+
+    private fun recordFrameLocked(data: ByteArray, isConfig: Boolean) {
+        if (isConfig) {
+            cachedConfig = data.copyOf()
+            return
+        }
+        val keyFrame = H264Utils.isKeyFrame(data)
+        if (cachedGop.isEmpty()) {
+            if (!keyFrame) return
+        } else if (keyFrame) {
+            cachedGop.clear()
+            cachedGopBytes = 0
+        }
+        val size = data.size
+        if (cachedGop.size >= MAX_GOP_FRAMES || cachedGopBytes + size > MAX_GOP_BYTES) {
+            // 放不下就丢掉旧 GOP；P 帧不能当新 GOP 起点，等下一个关键帧
+            cachedGop.clear()
+            cachedGopBytes = 0
+            if (!keyFrame) return
+        }
+        cachedGop.addLast(data)
+        cachedGopBytes += size
+    }
+
+    private fun clearFrameCache() {
+        synchronized(frameLock) {
+            cachedConfig = null
+            cachedGop.clear()
+            cachedGopBytes = 0
+        }
     }
 
     private fun handleLost(reason: String) {
@@ -122,7 +169,8 @@ object VirtualScreenManager {
         transport = null
         activeBackend = null
         activeDisplayId = -1
-        streamEnabled = false
+        streamWanted = false
+        clearFrameCache()
         _state.value = State(error = reason)
         runCatching { oldTransport?.close() }
         appContext?.let { clearPersisted(it) }
@@ -148,7 +196,7 @@ object VirtualScreenManager {
         _state.value =
             State(starting = true, width = width, height = height, mirror = mirror, fps = fps, quality = quality)
 
-        val bitrateKbps = ((quality / 100f) * 8000f).toInt().coerceIn(1500, 10_000)
+        val bitrateKbps = ((quality / 100f) * 10_000f).toInt().coerceIn(1500, 12_000)
         val shizukuReady = runCatching { ShizukuManager.status(app) == ShizukuStatus.READY }.getOrDefault(false)
         val rootReady = runCatching { RootShell.isAvailable() }.getOrDefault(false)
         val order = buildList {
@@ -178,7 +226,8 @@ object VirtualScreenManager {
             transport = candidate
             activeBackend = backend
             activeDisplayId = outcome.displayId
-            streamEnabled = false
+            streamWanted = false
+            clearFrameCache()
             val newState = State(
                 running = true,
                 port = 0,
@@ -227,7 +276,8 @@ object VirtualScreenManager {
         transport = null
         activeBackend = null
         activeDisplayId = -1
-        streamEnabled = false
+        streamWanted = false
+        clearFrameCache()
         _state.value = State()
         if (oldTransport != null) {
             if (state.displayId >= 0) runCatching { oldTransport.destroy(state.displayId) }
@@ -271,9 +321,15 @@ object VirtualScreenManager {
     // ---------------- 帧流 ----------------
 
     fun addFrameListener(listener: FrameListener) {
-        if (!listeners.contains(listener)) listeners.add(listener)
-        if (listeners.size == 1) setStreamEnabled(true)
-        requestSyncFrame()
+        val first: Boolean
+        synchronized(frameLock) {
+            if (!listeners.contains(listener)) listeners.add(listener)
+            first = listeners.size == 1
+            // 先把缓存的 config 和最近一个 GOP 回放给新解码器：静态画面也能立刻出图
+            cachedConfig?.let { config -> runCatching { listener.onVideoFrame(config, true, 0L) } }
+            cachedGop.forEach { frame -> runCatching { listener.onVideoFrame(frame, false, 0L) } }
+        }
+        if (first) setStreamEnabled(true) else requestSyncFrame()
     }
 
     fun removeFrameListener(listener: FrameListener) {
@@ -282,12 +338,16 @@ object VirtualScreenManager {
     }
 
     private fun setStreamEnabled(enabled: Boolean) {
-        val displayId = activeDisplayId
-        val currentTransport = transport
-        if (currentTransport == null || displayId < 0) return
-        if (streamEnabled == enabled) return
-        streamEnabled = enabled
-        scope.launch { runCatching { currentTransport.setStreamEnabled(displayId, enabled) } }
+        streamWanted = enabled
+        if (transport == null || activeDisplayId < 0) return
+        scope.launch {
+            streamMutex.withLock {
+                val currentTransport = transport ?: return@withLock
+                val displayId = activeDisplayId
+                if (displayId < 0) return@withLock
+                runCatching { currentTransport.setStreamEnabled(displayId, streamWanted) }
+            }
+        }
     }
 
     fun requestSyncFrame() {

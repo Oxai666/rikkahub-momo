@@ -256,16 +256,32 @@ internal class PipeVscreenTransport(
 
     override suspend fun touch(displayId: Int, action: Int, x: Float, y: Float): Boolean =
         withContext(Dispatchers.IO) {
-            val reply = request(
-                JSONObject()
-                    .put("cmd", "touch")
-                    .put("display_id", displayId)
-                    .put("action", action)
-                    .put("x", x.toDouble())
-                    .put("y", y.toDouble())
-            ) ?: return@withContext false
+            val json = JSONObject()
+                .put("cmd", "touch")
+                .put("display_id", displayId)
+                .put("action", action)
+                .put("x", x.toDouble())
+                .put("y", y.toDouble())
+            if (action == 2) {
+                // MOVE 不等回包：拖动时每帧一个来回 RTT 会把滑动拖成卡顿；helper 按 stdin 顺序处理
+                return@withContext sendNoWait(json)
+            }
+            val reply = request(json) ?: return@withContext false
             reply.optBoolean("ok", false)
         }
+
+    private fun sendNoWait(json: JSONObject): Boolean {
+        val proc = process ?: return false
+        if (!alive) return false
+        json.put("id", nextId.getAndIncrement())
+        return runCatching {
+            synchronized(writeLock) {
+                proc.outputStream.write((json.toString() + "\n").toByteArray(Charsets.UTF_8))
+                proc.outputStream.flush()
+            }
+            true
+        }.getOrDefault(false)
+    }
 
     override suspend fun key(displayId: Int, keyCode: Int, metaState: Int): Boolean =
         withContext(Dispatchers.IO) {

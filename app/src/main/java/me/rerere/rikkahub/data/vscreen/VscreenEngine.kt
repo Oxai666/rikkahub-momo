@@ -217,17 +217,51 @@ object VscreenEngine {
         Unit
     }
 
+    private var gestureDownX = 0f
+    private var gestureDownY = 0f
+    private var gestureStartMs = 0L
+    private var gestureDownOk = false
+    private var gestureMoved = false
+
     fun touch(displayId: Int, action: Int, x: Float, y: Float): Boolean {
         val current = session ?: return false
         if (displayId >= 0 && current.displayId != displayId) return false
         val injector = injector ?: InputInjector().also { this.injector = it }
         val ok = injector.touch(current.displayId, action, x, y)
-        if (!ok && action == MotionEvent.ACTION_UP) {
-            // 反射注入被拒时兜底走 input 命令（等价于 adb shell input）
-            runCatching {
-                ProcessBuilder("sh", "-c", "input -d ${current.displayId} tap ${x.toInt()} ${y.toInt()}")
-                    .redirectErrorStream(true)
-                    .start()
+        synchronized(this) {
+            when (action) {
+                MotionEvent.ACTION_DOWN -> {
+                    gestureDownX = x
+                    gestureDownY = y
+                    gestureStartMs = SystemClock.uptimeMillis()
+                    gestureDownOk = ok
+                    gestureMoved = false
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    if (kotlin.math.hypot((x - gestureDownX).toDouble(), (y - gestureDownY).toDouble()) > 12.0) {
+                        gestureMoved = true
+                    }
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    val moved = gestureMoved ||
+                        kotlin.math.hypot((x - gestureDownX).toDouble(), (y - gestureDownY).toDouble()) > 12.0
+                    if (!gestureDownOk || !ok) {
+                        // 反射注入被拒时兜底走 input 命令（等价于 adb shell input）：
+                        // 拖动过就发 swipe，否则 tap。
+                        val duration = (SystemClock.uptimeMillis() - gestureStartMs).coerceIn(60L, 1500L)
+                        val command = if (moved) {
+                            "input -d ${current.displayId} swipe ${gestureDownX.toInt()} ${gestureDownY.toInt()} " +
+                                "${x.toInt()} ${y.toInt()} $duration"
+                        } else {
+                            "input -d ${current.displayId} tap ${x.toInt()} ${y.toInt()}"
+                        }
+                        runCatching {
+                            ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+                        }
+                    }
+                }
             }
         }
         return ok
@@ -296,6 +330,7 @@ object VscreenEngine {
                 json.put("note", it.note ?: "")
                 json.put("sink_enabled", sinkEnabled && sink != null)
                 json.put("last_config_bytes", it.lastConfig?.size ?: 0)
+                json.put("input", injector?.status() ?: "")
                 json.put("uid", Process.myUid())
                 json.put("sdk", Build.VERSION.SDK_INT)
             }
@@ -321,40 +356,19 @@ object VscreenEngine {
     }
 
     private fun createEncoder(width: Int, height: Int, fps: Int, bitrate: Int): EncoderHolder {
+        // 参数对齐 Shower 验证过的组合：只设 color-format/bitrate/frame-rate/i-frame-interval。
+        // 不要加 KEY_PROFILE=Baseline（关 CABAC 画质差）、CBR、KEY_LOW_LATENCY（部分机型码控退化很糊）。
         val format = MediaFormat.createVideoFormat(MIME, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-            runCatching { setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline) }
-            runCatching {
-                setInteger(
-                    MediaFormat.KEY_BITRATE_MODE,
-                    MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR,
-                )
-            }
-            if (Build.VERSION.SDK_INT >= 30) {
-                runCatching { setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
-            }
         }
         val codec = MediaCodec.createEncoderByType(MIME)
         val configured = runCatching {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             true
-        }.getOrElse {
-            // 个别编码器不认 KEY_PROFILE/低延迟参数：去掉可选项再试一次
-            runCatching {
-                codec.reset()
-                val fallback = MediaFormat.createVideoFormat(MIME, width, height).apply {
-                    setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                    setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-                    setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-                    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-                }
-                codec.configure(fallback, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-                true
-            }.getOrDefault(false)
-        }
+        }.getOrDefault(false)
         if (!configured) {
             runCatching { codec.release() }
             error("configure 失败")
@@ -684,23 +698,47 @@ object VscreenEngine {
         private var setDisplayIdMethod: Method? = null
         private var downTime: Long = 0L
         private var downDisplayId: Int = -1
+        private val initErrors = mutableListOf<String>()
+        private var lastDispatchError: String? = null
 
         init {
-            runCatching {
-                val cls = Class.forName("android.hardware.input.InputManager")
-                val getInstance = cls.getDeclaredMethod("getInstance")
-                getInstance.isAccessible = true
-                inputManager = getInstance.invoke(null)
-                injectMethod = cls.getDeclaredMethod(
-                    "injectInputEvent",
-                    InputEvent::class.java,
-                    Int::class.javaPrimitiveType,
-                ).apply { isAccessible = true }
-                setDisplayIdMethod = runCatching {
-                    InputEvent::class.java.getDeclaredMethod("setDisplayId", Int::class.javaPrimitiveType)
+            val cls = runCatching { Class.forName("android.hardware.input.InputManager") }
+                .onFailure { initErrors += "class:${it.describe()}" }
+                .getOrNull()
+            if (cls != null) {
+                val getInstance = runCatching {
+                    cls.getDeclaredMethod("getInstance").apply { isAccessible = true }
+                }.recoverCatching {
+                    cls.getMethod("getInstance").apply { isAccessible = true }
+                }.onFailure { initErrors += "getInstance:${it.describe()}" }.getOrNull()
+                if (getInstance != null) {
+                    inputManager = runCatching { getInstance.invoke(null) }
+                        .onFailure { initErrors += "invoke getInstance:${it.describe()}" }
+                        .getOrNull()
+                }
+                injectMethod = runCatching {
+                    cls.getDeclaredMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
                         .apply { isAccessible = true }
-                }.getOrNull()
+                }.recoverCatching {
+                    cls.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+                        .apply { isAccessible = true }
+                }.onFailure { initErrors += "injectInputEvent:${it.describe()}" }.getOrNull()
             }
+            setDisplayIdMethod = runCatching {
+                InputEvent::class.java.getDeclaredMethod("setDisplayId", Int::class.javaPrimitiveType)
+                    .apply { isAccessible = true }
+            }.recoverCatching {
+                InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
+                    .apply { isAccessible = true }
+            }.onFailure { initErrors += "setDisplayId:${it.describe()}" }.getOrNull()
+        }
+
+        fun status(): String = buildString {
+            append("manager=").append(inputManager != null)
+            append(" inject=").append(injectMethod != null)
+            append(" setDisplayId=").append(setDisplayIdMethod != null)
+            if (initErrors.isNotEmpty()) append(" initErrors=").append(initErrors.joinToString(";"))
+            lastDispatchError?.let { append(" last=").append(it) }
         }
 
         fun reset() {
@@ -709,12 +747,23 @@ object VscreenEngine {
         }
 
         private fun dispatch(displayId: Int, event: InputEvent): Boolean {
-            val manager = inputManager ?: return false
-            val method = injectMethod ?: return false
+            val manager = inputManager ?: run {
+                lastDispatchError = "no manager"
+                return false
+            }
+            val method = injectMethod ?: run {
+                lastDispatchError = "no inject method"
+                return false
+            }
             return runCatching {
                 setDisplayIdMethod?.invoke(event, displayId)
-                method.invoke(manager, event, 0) as? Boolean ?: false
-            }.getOrDefault(false)
+                val ok = method.invoke(manager, event, 0) as? Boolean ?: false
+                if (!ok) lastDispatchError = "inject returned false display=$displayId"
+                ok
+            }.getOrElse { t ->
+                lastDispatchError = t.describe()
+                false
+            }
         }
 
         fun touch(displayId: Int, action: Int, x: Float, y: Float): Boolean {

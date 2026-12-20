@@ -10,13 +10,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * 虚拟屏的 H.264 硬件解码器：把引擎推来的 H.264 包直接解码到 Surface（TextureView）。
  *
- * 低延迟取向：
- *  - 输入缓冲拿不到（`dequeueInputBuffer(0)` 返回 -1）就丢掉这一帧，不排队堆积；
+ * 低延迟 + 不破坏参考帧：
+ *  - 输入不直接丢帧，而是进一个小队列由独立的喂帧线程按顺序塞给解码器；
+ *    解码器暂时没空输入 buffer 时最多等 5ms，仍拿不到就重试（不跳帧，避免 P 帧断链导致画面糊/花）；
+ *  - 队列积压超过上限（解码端严重跟不上）时整体清空并等下一个关键帧，绝不中途丢 P 帧；
  *  - 输出由独立线程立刻 `releaseOutputBuffer(index, true)` 渲染；
- *  - 解码/渲染异常不会拖垮界面（错误走 [onError]）。
+ *  - config（SPS/PPS）可以比 Surface 早到，也可以晚到。
  *
  * 一个实例对应一个显示 Surface；预览页、全屏页、悬浮小船各自 new 一个，共用
- * [VirtualScreenManager] 的同一路帧源。
+ * [VirtualScreenManager] 的同一路帧源。新监听者挂上时 [VirtualScreenManager] 会先回放
+ * 缓存的 config + GOP，所以画面是静态时新窗口也能立刻出图。
  */
 class VscreenVideoRenderer(
     private val width: Int,
@@ -31,18 +34,23 @@ class VscreenVideoRenderer(
     private var pps: ByteArray? = null
     private var started = false
 
+    private val queue = ArrayDeque<ByteArray>()
+    private var dropUntilKeyFrame = false
+
     @Volatile
-    private var drainRunning = false
+    private var running = false
 
     @Volatile
     private var released = false
 
+    private var feedThread: Thread? = null
     private var drainThread: Thread? = null
     private val firstFrameReported = AtomicBoolean(false)
 
     fun attachSurface(surface: Surface) {
         synchronized(lock) {
             this.surface = surface
+            if (released) return
             startDecoderLocked()
         }
     }
@@ -64,8 +72,9 @@ class VscreenVideoRenderer(
 
     /** 引擎的帧回调入口；可在任意线程调用。 */
     fun submit(data: ByteArray, isConfig: Boolean) {
+        if (data.isEmpty()) return
         synchronized(lock) {
-            if (released || data.isEmpty()) return
+            if (released) return
             if (isConfig) {
                 val (newSps, newPps) = H264Utils.splitConfig(data)
                 if (newSps != null) sps = newSps
@@ -73,9 +82,18 @@ class VscreenVideoRenderer(
                 startDecoderLocked()
                 return
             }
-            val decoder = codec
-            if (!started || decoder == null) return
-            queueFrameLocked(decoder, data)
+            if (!started) return
+            if (queue.size >= MAX_QUEUE_FRAMES) {
+                // 解码端严重落后：清掉积压，从下一个关键帧重新开始（绝不丢 P 帧断链）
+                queue.clear()
+                dropUntilKeyFrame = true
+            }
+            if (dropUntilKeyFrame) {
+                if (!H264Utils.isKeyFrame(data)) return
+                dropUntilKeyFrame = false
+            }
+            queue.addLast(data)
+            lock.notifyAll()
         }
     }
 
@@ -88,6 +106,7 @@ class VscreenVideoRenderer(
             val format = MediaFormat.createVideoFormat(MIME, width, height).apply {
                 setByteBuffer("csd-0", ByteBuffer.wrap(sps))
                 setByteBuffer("csd-1", ByteBuffer.wrap(pps))
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_INPUT_SIZE)
                 if (Build.VERSION.SDK_INT >= 30) {
                     runCatching { setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
                 }
@@ -97,19 +116,66 @@ class VscreenVideoRenderer(
             decoder.start()
             codec = decoder
             started = true
-            drainRunning = true
-            val thread = Thread({ drainLoop(decoder) }, "vscreen-decoder-drain")
-            thread.isDaemon = true
-            thread.start()
-            drainThread = thread
+            running = true
+            dropUntilKeyFrame = false
+            queue.clear()
+            val feed = Thread({ feedLoop(decoder) }, "vscreen-decoder-feed")
+            feed.isDaemon = true
+            feed.start()
+            feedThread = feed
+            val drain = Thread({ drainLoop(decoder) }, "vscreen-decoder-drain")
+            drain.isDaemon = true
+            drain.start()
+            drainThread = drain
         } catch (t: Throwable) {
             onError("解码器启动失败：${t.message}")
         }
     }
 
+    private fun feedLoop(decoder: MediaCodec) {
+        while (running) {
+            var next: ByteArray? = null
+            synchronized(lock) {
+                while (running && queue.isEmpty()) {
+                    try {
+                        lock.wait(50L)
+                    } catch (_: InterruptedException) {
+                        return
+                    }
+                }
+                if (!running) return
+                next = queue.removeFirst()
+            }
+            val frame = next ?: continue
+            var inIndex = -1
+            var attempts = 0
+            while (running && inIndex < 0 && attempts++ < 400) {
+                try {
+                    inIndex = decoder.dequeueInputBuffer(5_000L)
+                } catch (_: Throwable) {
+                    return
+                }
+            }
+            if (inIndex < 0) continue
+            try {
+                val buffer = decoder.getInputBuffer(inIndex)
+                if (buffer == null || buffer.capacity() < frame.size) {
+                    // 把空 buffer 还给解码器，避免 input buffer 泄漏
+                    decoder.queueInputBuffer(inIndex, 0, 0, 0L, 0)
+                    continue
+                }
+                buffer.clear()
+                buffer.put(frame)
+                decoder.queueInputBuffer(inIndex, 0, frame.size, System.nanoTime() / 1000, 0)
+            } catch (_: Throwable) {
+                // 单帧入队失败：跳过，但不影响循环
+            }
+        }
+    }
+
     private fun drainLoop(decoder: MediaCodec) {
         val info = MediaCodec.BufferInfo()
-        while (drainRunning) {
+        while (running) {
             try {
                 val outIndex = decoder.dequeueOutputBuffer(info, 10_000L)
                 if (outIndex >= 0) {
@@ -124,26 +190,16 @@ class VscreenVideoRenderer(
         }
     }
 
-    private fun queueFrameLocked(decoder: MediaCodec, data: ByteArray) {
-        try {
-            val inIndex = decoder.dequeueInputBuffer(0L)
-            if (inIndex < 0) return // 解码落后：丢这一帧，保低延迟
-            val buffer = decoder.getInputBuffer(inIndex) ?: return
-            if (buffer.capacity() < data.size) return
-            buffer.clear()
-            buffer.put(data)
-            decoder.queueInputBuffer(inIndex, 0, data.size, System.nanoTime() / 1000, 0)
-        } catch (_: Throwable) {
-            // 单帧入队失败忽略
-        }
-    }
-
     private fun releaseDecoderLocked() {
         val decoder = codec
         codec = null
         started = false
-        drainRunning = false
-        drainThread?.let { thread -> runCatching { thread.join(500) } }
+        running = false
+        queue.clear()
+        lock.notifyAll()
+        feedThread?.let { thread -> runCatching { thread.join(600) } }
+        feedThread = null
+        drainThread?.let { thread -> runCatching { thread.join(600) } }
         drainThread = null
         if (decoder != null) {
             runCatching { decoder.stop() }
@@ -153,5 +209,7 @@ class VscreenVideoRenderer(
 
     private companion object {
         const val MIME = "video/avc"
+        const val MAX_QUEUE_FRAMES = 160
+        const val MAX_INPUT_SIZE = 2 * 1024 * 1024
     }
 }

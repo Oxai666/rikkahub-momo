@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -126,7 +127,11 @@ fun VscreenPreview(
                                 val width = state.width.toFloat()
                                 val height = state.height.toFloat()
                                 awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    // Initial pass 拿事件并 consume：避免外层 verticalScroll 抢走上下滑动
+                                    val down = awaitFirstDown(
+                                        requireUnconsumed = false,
+                                        pass = PointerEventPass.Initial,
+                                    )
                                     val size = this.size
                                     fun map(position: Offset): Pair<Float, Float> {
                                         val x = (position.x / size.width * width).coerceIn(0f, width)
@@ -134,19 +139,32 @@ fun VscreenPreview(
                                         return x to y
                                     }
                                     val start = map(down.position)
+                                    var lastPosition = down.position
                                     touchChannel.trySend(TouchCommand(0, start.first, start.second))
                                     down.consume()
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        val mapped = map(change.position)
-                                        if (!change.pressed) {
-                                            touchChannel.trySend(TouchCommand(1, mapped.first, mapped.second))
+                                    var active = true
+                                    try {
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                            val mapped = map(change.position)
+                                            if (!change.pressed) {
+                                                touchChannel.trySend(TouchCommand(1, mapped.first, mapped.second))
+                                                active = false
+                                                change.consume()
+                                                break
+                                            }
+                                            if (change.position != lastPosition) {
+                                                lastPosition = change.position
+                                                touchChannel.trySend(TouchCommand(2, mapped.first, mapped.second))
+                                            }
                                             change.consume()
-                                            break
                                         }
-                                        touchChannel.trySend(TouchCommand(2, mapped.first, mapped.second))
-                                        change.consume()
+                                    } finally {
+                                        if (active) {
+                                            val end = map(lastPosition)
+                                            touchChannel.trySend(TouchCommand(1, end.first, end.second))
+                                        }
                                     }
                                 }
                             },
