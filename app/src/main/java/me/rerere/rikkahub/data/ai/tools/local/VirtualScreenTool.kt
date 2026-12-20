@@ -3,7 +3,7 @@ package me.rerere.rikkahub.data.ai.tools.local
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -126,7 +126,7 @@ fun virtualScreenTool(context: Context): Tool = Tool(
     },
     execute = { input ->
         try {
-            virtualScreenExecute(input)
+            virtualScreenExecute(context, input)
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
             listOf(
@@ -140,7 +140,7 @@ fun virtualScreenTool(context: Context): Tool = Tool(
     }
 )
 
-private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart> {
+private suspend fun virtualScreenExecute(context: Context, input: JsonElement): List<UIMessagePart> {
     val action = input.jsonObject["action"]?.jsonPrimitive?.contentOrNull.orEmpty()
     val width = input.jsonObject["width"]?.jsonPrimitive?.intOrNull ?: 1080
     val height = input.jsonObject["height"]?.jsonPrimitive?.intOrNull ?: 1920
@@ -150,7 +150,7 @@ private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart>
     val packageName = input.jsonObject["package"]?.jsonPrimitive?.contentOrNull
     val activity = input.jsonObject["activity"]?.jsonPrimitive?.contentOrNull
 
-    when (action) {
+    return when (action) {
         "start" -> {
             val ok = VirtualScreenManager.start(
                 context = context,
@@ -188,7 +188,7 @@ private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart>
 
         "launch" -> {
             if (packageName.isNullOrBlank()) {
-                return@Tool listOf(
+                return listOf(
                     UIMessagePart.Text(
                         buildJsonObject { put("error", "action=launch 需要 package 参数") }.toString()
                     )
@@ -210,7 +210,7 @@ private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart>
             val bitmap = VirtualScreenManager.screenshot()
             if (bitmap == null) {
                 val err = VirtualScreenManager.state.value.error ?: "截图失败"
-                return@Tool listOf(
+                return listOf(
                     UIMessagePart.Text(buildJsonObject { put("error", err) }.toString())
                 )
             }
@@ -235,7 +235,7 @@ private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart>
             val x = input.jsonObject["x"]?.jsonPrimitive?.intOrNull
             val y = input.jsonObject["y"]?.jsonPrimitive?.intOrNull
             if (x == null || y == null) {
-                return@Tool listOf(
+                return listOf(
                     UIMessagePart.Text(
                         buildJsonObject { put("error", "action=tap 需要 x 和 y（虚拟屏像素）") }.toString()
                     )
@@ -260,7 +260,7 @@ private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart>
             val x2 = input.jsonObject["x2"]?.jsonPrimitive?.intOrNull
             val y2 = input.jsonObject["y2"]?.jsonPrimitive?.intOrNull
             if (x1 == null || y1 == null || x2 == null || y2 == null) {
-                return@Tool listOf(
+                return listOf(
                     UIMessagePart.Text(
                         buildJsonObject {
                             put("error", "action=swipe 需要 x / y / x2 / y2（虚拟屏像素）")
