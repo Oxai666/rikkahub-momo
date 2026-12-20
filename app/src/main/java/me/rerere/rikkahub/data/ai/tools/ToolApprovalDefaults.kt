@@ -360,6 +360,8 @@ object ToolApprovalDefaults {
         "pty_read",
         "pty_close",
         "root_shell",
+        // Termux 常驻会话的输入与 PTY 写入等价：每次输入都要确认，不能长期放行
+        "termux_session_send",
     )
 
     /**
@@ -394,6 +396,34 @@ object ToolApprovalDefaults {
      * in Pending and the turn ends without executing it.
      */
     fun isAutoApprovable(toolName: String): Boolean = allowsAlwaysAllow(toolName)
+
+    /**
+     * 统一审批判定（ChatToolFactory 装箱时调用）。
+     *
+     * - [baseRequired]：工具自身的 `needsApproval(input)`；再 OR 上中央表 [requiresApproval]。
+     * - `ask_user` 永远需要审批。
+     * - headless（子代理）会话没有审批入口：可自动批准的工具直接放行，
+     *   但 NO_ALWAYS_ALLOW 工具**永不**在 headless 静默执行（保持 Pending，回合结束）。
+     * - 持久「永久允许」对 NO_ALWAYS_ALLOW 工具无效。
+     * - 全局 YOLO 保留“自动批准一切”的既有语义（显式 opt-in 的逃生口）。
+     */
+    fun decideNeedsApproval(
+        toolName: String,
+        baseRequired: Boolean,
+        alwaysRequiresUser: Boolean,
+        yoloEnabled: Boolean,
+        headlessAutoApprove: Boolean,
+        alwaysAllowGrants: Set<String>,
+    ): Boolean {
+        val required = baseRequired || requiresApproval(toolName) || !isAutoApprovable(toolName)
+        if (!required) return false
+        if (alwaysRequiresUser) return true
+        val autoApprovable = isAutoApprovable(toolName)
+        if (headlessAutoApprove && !autoApprovable) return true
+        if (yoloEnabled) return false
+        if (headlessAutoApprove) return false
+        return !(autoApprovable && toolName in alwaysAllowGrants)
+    }
 
     /**
      * True if [toolName] requires approval by name. Local tools are looked up in

@@ -250,10 +250,14 @@ class ChatToolFactory(
             val alwaysRequiresUser = tool.name == ASK_USER_TOOL_NAME
             tool.copy(
                 needsApproval = { input ->
-                    base(input) && (
-                        alwaysRequiresUser ||
-                            (!autoApprove && !headlessAutoApprove && tool.name !in granted)
-                        )
+                    ToolApprovalDefaults.decideNeedsApproval(
+                        toolName = tool.name,
+                        baseRequired = base(input),
+                        alwaysRequiresUser = alwaysRequiresUser,
+                        yoloEnabled = autoApprove,
+                        headlessAutoApprove = headlessAutoApprove,
+                        alwaysAllowGrants = granted,
+                    )
                 }
             )
         }

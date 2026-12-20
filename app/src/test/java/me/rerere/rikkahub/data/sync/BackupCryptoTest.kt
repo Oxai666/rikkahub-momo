@@ -53,6 +53,22 @@ class BackupCryptoTest {
     }
 
     @Test
+    fun `tampered ciphertext is rejected as wrong password and leaves no output`() {
+        val plain = file("plain3.zip", "sensitive payload")
+        val encrypted = File(temporary.root, "enc3.zip")
+        BackupCrypto.encrypt(plain, encrypted, "right".toCharArray())
+        val bytes = encrypted.readBytes()
+        bytes[bytes.lastIndex] = (bytes[bytes.lastIndex].toInt() xor 0xFF).toByte()
+        encrypted.writeBytes(bytes)
+
+        val out = File(temporary.root, "out3.zip")
+        assertThrows(BackupCrypto.WrongBackupPasswordException::class.java) {
+            BackupCrypto.decrypt(encrypted, out, "right".toCharArray())
+        }
+        assertFalse(out.exists())
+    }
+
+    @Test
     fun `empty password is refused on both sides`() {
         val plain = file("p.zip", "x")
         assertThrows(IllegalArgumentException::class.java) {

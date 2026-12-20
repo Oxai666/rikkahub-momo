@@ -14,10 +14,10 @@ import kotlinx.serialization.json.put
 import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.rikkahub.data.ai.tools.HardlineCommandGuard
 import me.rerere.common.http.optBoolean
 import me.rerere.common.http.optInt
 import me.rerere.common.http.optString
+import me.rerere.rikkahub.data.ai.tools.HardlineCommandGuard
 import me.rerere.rikkahub.data.preferences.TermuxRuntime
 import java.util.UUID
 
@@ -34,6 +34,7 @@ private const val POLL_INTERVAL_MS = 200L
 private const val MAX_SESSIONS = 8
 private const val TMUX_OP_TIMEOUT_MS = 8_000L
 private const val INSTALL_TIMEOUT_MS = 180_000L
+
 // Idle sessions are never explicitly killed by the model, so they would otherwise pin the
 // MAX_SESSIONS budget forever. Reap any rk_ session whose tmux session_activity is older than
 // this before enforcing the slot cap. 6h is long enough to leave a genuinely in-use shell
@@ -158,16 +159,25 @@ private suspend fun tmux(context: Context, argv: Array<String>, timeoutMs: Long 
 
 /** Ensure tmux is installed; auto-install on first use. Returns null on success, an error string otherwise. */
 private suspend fun ensureTmux(context: Context): String? {
-    val check = runCommandCapture(context, "$TERMUX_BIN/sh", arrayOf("-c", "command -v tmux"), TERMUX_HOME, TMUX_OP_TIMEOUT_MS)
+    val check =
+        runCommandCapture(context, "$TERMUX_BIN/sh", arrayOf("-c", "command -v tmux"), TERMUX_HOME, TMUX_OP_TIMEOUT_MS)
     if (check is CaptureResult.Success && check.stdout.isNotBlank()) return null
     // The install can run for the full INSTALL_TIMEOUT_MS (~180s). Keep the bound but surface
     // each outcome distinctly instead of silently blocking ~3 min and then reporting a generic
     // failure: a Denied means the permission path, a Timeout means the install is still going
     // (network / large download) so the caller can tell the user to retry shortly.
-    val install = runCommandCapture(context, "$TERMUX_BIN/bash", arrayOf("-c", "pkg install -y tmux"), TERMUX_HOME, INSTALL_TIMEOUT_MS)
+    val install =
+        runCommandCapture(
+            context,
+            "$TERMUX_BIN/bash",
+            arrayOf("-c", "pkg install -y tmux"),
+            TERMUX_HOME,
+            INSTALL_TIMEOUT_MS
+        )
     if (install is CaptureResult.Denied) return "termux_permission_denied"
     if (install is CaptureResult.Timeout) return "tmux_installing"
-    val recheck = runCommandCapture(context, "$TERMUX_BIN/sh", arrayOf("-c", "command -v tmux"), TERMUX_HOME, TMUX_OP_TIMEOUT_MS)
+    val recheck =
+        runCommandCapture(context, "$TERMUX_BIN/sh", arrayOf("-c", "command -v tmux"), TERMUX_HOME, TMUX_OP_TIMEOUT_MS)
     return if (recheck is CaptureResult.Success && recheck.stdout.isNotBlank()) null else "tmux_install_failed"
 }
 
@@ -319,10 +329,13 @@ private fun preflight(context: Context): List<UIMessagePart>? =
     }
 
 private suspend fun sessionNotFoundEnvelope(context: Context, session: String): List<UIMessagePart> {
-    val live = (tmux(context, TmuxOps.listArgv()) as? CaptureResult.Success)?.let { parseSessions(it.stdout) } ?: emptyList()
+    val live =
+        (tmux(context, TmuxOps.listArgv()) as? CaptureResult.Success)?.let { parseSessions(it.stdout) } ?: emptyList()
     return sessionErrorEnvelope(
         "session_not_found",
-        "Session '$session' is gone (killed or device rebooted). Live sessions: ${live.joinToString { it.name }.ifEmpty { "none" }}. Start a new one with termux_session_start."
+        "Session '$session' is gone (killed or device rebooted). Live sessions: ${live.joinToString {
+            it.name
+        }.ifEmpty { "none" }}. Start a new one with termux_session_start."
     )
 }
 
@@ -332,10 +345,22 @@ fun termuxSessionStartTool(context: Context): Tool = Tool(
     description = "Open a persistent, interactive Termux terminal session (tmux-backed, real pty). Use for ssh into a saved host, anything that prompts for a password/sudo, REPLs, or stateful shells. Returns a session_id; drive it with termux_session_send / termux_session_read. Auto-installs tmux on first use.",
     parameters = {
         InputSchema.Obj(properties = buildJsonObject {
-            put("name", buildJsonObject { put("type", "string"); put("description", "Optional friendly label for the session.") })
-            put("command", buildJsonObject { put("type", "string"); put("description", "Optional initial command line to run, e.g. 'ssh myhost'.") })
-            put("cols", buildJsonObject { put("type", "integer"); put("description", "Terminal width (default $DEFAULT_COLS).") })
-            put("rows", buildJsonObject { put("type", "integer"); put("description", "Terminal height (default $DEFAULT_ROWS).") })
+            put("name", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional friendly label for the session.")
+            })
+            put("command", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional initial command line to run, e.g. 'ssh myhost'.")
+            })
+            put("cols", buildJsonObject {
+                put("type", "integer")
+                put("description", "Terminal width (default $DEFAULT_COLS).")
+            })
+            put("rows", buildJsonObject {
+                put("type", "integer")
+                put("description", "Terminal height (default $DEFAULT_ROWS).")
+            })
         })
     },
     execute = { input ->
@@ -348,7 +373,9 @@ fun termuxSessionStartTool(context: Context): Tool = Tool(
             }
             return@Tool sessionErrorEnvelope(err, recovery)
         }
-        var live = (tmux(context, TmuxOps.listArgv()) as? CaptureResult.Success)?.let { parseSessions(it.stdout) } ?: emptyList()
+        var live =
+            (tmux(context, TmuxOps.listArgv()) as? CaptureResult.Success)?.let { parseSessions(it.stdout) }
+                ?: emptyList()
         // Reap idle sessions before enforcing the cap: nothing else kills forgotten sessions,
         // so without this the MAX_SESSIONS budget fills permanently. session_activity is epoch
         // seconds, so compare against wall-clock seconds (not SystemClock.elapsedRealtime).
@@ -368,7 +395,12 @@ fun termuxSessionStartTool(context: Context): Tool = Tool(
             live = live - reaped.toSet()
         }
         if (live.size >= MAX_SESSIONS) {
-            return@Tool sessionErrorEnvelope("too_many_sessions", "Max $MAX_SESSIONS sessions. Kill one with termux_session_kill first. Live: ${live.joinToString { it.name }}")
+            return@Tool sessionErrorEnvelope(
+                "too_many_sessions",
+                "Max $MAX_SESSIONS sessions. Kill one with termux_session_kill first. Live: ${live.joinToString {
+                    it.name
+                }}"
+            )
         }
         val name = TmuxOps.sessionName(input.jsonObject.optString("name"))
         val cols = input.jsonObject.optInt("cols") ?: DEFAULT_COLS
@@ -391,26 +423,59 @@ fun termuxSessionStartTool(context: Context): Tool = Tool(
         // The session is already created at this point, so a failed screen read (Timeout/
         // Denied/OtherError from readUntilDone) must not crash or report start failure —
         // the model would retry the start and hit too_many_sessions.
-        val read = readUntilDone(context, name, DEFAULT_READ_LINES, null, DEFAULT_TIMEOUT_S * 1000L) as? CaptureResult.Success
+        val read = readUntilDone(
+            context,
+            name,
+            DEFAULT_READ_LINES,
+            null,
+            DEFAULT_TIMEOUT_S * 1000L
+        ) as? CaptureResult.Success
         listOf(UIMessagePart.Text(buildJsonObject {
-            put("success", true); put("session_id", name)
+            put("success", true)
+            put("session_id", name)
             put("screen", read?.let { truncateOut(it.stdout) } ?: "")
-            if (read == null) put("note", "Session created, but the initial screen read failed. Use termux_session_read to see the screen.")
+            if (read ==
+                null) {
+                put(
+                    "note",
+                    "Session created, but the initial screen read failed. Use termux_session_read to see the screen."
+                )
+            }
         }.toString()))
     }
 )
 
 fun termuxSessionSendTool(context: Context): Tool = Tool(
     name = "termux_session_send",
-    description = "Type input into a session and read what comes back. Set enter=false to type without a newline (e.g. answering a prompt). Use keys for control keys (tmux names: 'C-c', 'Enter', 'Up', 'Tab'). Pass wait_for (substring/regex) to return as soon as expected text appears (e.g. 'password:'). Returns the screen, matched_wait_for, timed_out.",
+    needsApproval = { true },
+    description = "Type input into a session and read what comes back. Each send requires user approval. Set enter=false to type without a newline (e.g. answering a prompt). Use keys for control keys (tmux names: 'C-c', 'Enter', 'Up', 'Tab'). Pass wait_for (substring/regex) to return as soon as expected text appears (e.g. 'password:'). Returns the screen, matched_wait_for, timed_out.",
     parameters = {
         InputSchema.Obj(properties = buildJsonObject {
-            put("session_id", buildJsonObject { put("type", "string"); put("description", "Session id from termux_session_start.") })
-            put("input", buildJsonObject { put("type", "string"); put("description", "Text to type. Optional if keys is given.") })
-            put("enter", buildJsonObject { put("type", "boolean"); put("description", "Press Enter after input. Default true.") })
-            put("keys", buildJsonObject { put("type", "array"); put("description", "tmux key names to send (e.g. ['C-c']).") ; put("items", buildJsonObject { put("type", "string") }) })
-            put("wait_for", buildJsonObject { put("type", "string"); put("description", "Return as soon as this substring/regex appears on screen.") })
-            put("timeout_seconds", buildJsonObject { put("type", "integer"); put("description", "Default $DEFAULT_TIMEOUT_S, max $MAX_TIMEOUT_S.") })
+            put("session_id", buildJsonObject {
+                put("type", "string")
+                put("description", "Session id from termux_session_start.")
+            })
+            put("input", buildJsonObject {
+                put("type", "string")
+                put("description", "Text to type. Optional if keys is given.")
+            })
+            put("enter", buildJsonObject {
+                put("type", "boolean")
+                put("description", "Press Enter after input. Default true.")
+            })
+            put("keys", buildJsonObject {
+                put("type", "array")
+                put("description", "tmux key names to send (e.g. ['C-c']).")
+                put("items", buildJsonObject { put("type", "string") })
+            })
+            put("wait_for", buildJsonObject {
+                put("type", "string")
+                put("description", "Return as soon as this substring/regex appears on screen.")
+            })
+            put("timeout_seconds", buildJsonObject {
+                put("type", "integer")
+                put("description", "Default $DEFAULT_TIMEOUT_S, max $MAX_TIMEOUT_S.")
+            })
         })
     },
     execute = { input ->
@@ -419,7 +484,8 @@ fun termuxSessionSendTool(context: Context): Tool = Tool(
             ?: return@Tool sessionErrorEnvelope("missing_session_id", "Pass session_id from termux_session_start.")
         val text = input.jsonObject.optString("input")
         val enter = input.jsonObject.optBoolean("enter") ?: true
-        val keys = input.jsonObject["keys"]?.jsonArray?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
+        val keys =
+            input.jsonObject["keys"]?.jsonArray?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
         val waitFor = input.jsonObject.optString("wait_for")
         val timeoutMs = resolveTimeoutMs(input)
         if (!text.isNullOrEmpty()) {
@@ -451,7 +517,10 @@ fun termuxSessionSendTool(context: Context): Tool = Tool(
             return@Tool sessionNotFoundEnvelope(context, session)
         }
         val r = read as? CaptureResult.Success
-            ?: return@Tool sessionErrorEnvelope("read_failed", "Input was sent, but the screen read failed. Use termux_session_read to see the result.")
+            ?: return@Tool sessionErrorEnvelope(
+                "read_failed",
+                "Input was sent, but the screen read failed. Use termux_session_read to see the result."
+            )
         listOf(UIMessagePart.Text(buildJsonObject {
             put("success", true)
             put("screen", truncateOut(r.stdout))
@@ -466,10 +535,22 @@ fun termuxSessionReadTool(context: Context): Tool = Tool(
     description = "Re-read a session's screen without sending input (e.g. check on a long-running command). Optional wait_for + timeout_seconds to wait for expected text; otherwise returns the current screen immediately. lines sets scrollback depth (default $DEFAULT_READ_LINES).",
     parameters = {
         InputSchema.Obj(properties = buildJsonObject {
-            put("session_id", buildJsonObject { put("type", "string"); put("description", "Session id.") })
-            put("wait_for", buildJsonObject { put("type", "string"); put("description", "Optional substring/regex to wait for.") })
-            put("timeout_seconds", buildJsonObject { put("type", "integer"); put("description", "Used only with wait_for. Default $DEFAULT_TIMEOUT_S.") })
-            put("lines", buildJsonObject { put("type", "integer"); put("description", "Scrollback lines (default $DEFAULT_READ_LINES).") })
+            put("session_id", buildJsonObject {
+                put("type", "string")
+                put("description", "Session id.")
+            })
+            put("wait_for", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional substring/regex to wait for.")
+            })
+            put("timeout_seconds", buildJsonObject {
+                put("type", "integer")
+                put("description", "Used only with wait_for. Default $DEFAULT_TIMEOUT_S.")
+            })
+            put("lines", buildJsonObject {
+                put("type", "integer")
+                put("description", "Scrollback lines (default $DEFAULT_READ_LINES).")
+            })
         })
     },
     execute = { input ->
@@ -489,7 +570,8 @@ fun termuxSessionReadTool(context: Context): Tool = Tool(
         val r = read as? CaptureResult.Success
             ?: return@Tool sessionErrorEnvelope("read_failed", "Could not read session.")
         listOf(UIMessagePart.Text(buildJsonObject {
-            put("success", true); put("screen", truncateOut(r.stdout))
+            put("success", true)
+            put("screen", truncateOut(r.stdout))
         }.toString()))
     }
 )
@@ -499,7 +581,10 @@ fun termuxSessionKillTool(context: Context): Tool = Tool(
     description = "End a Termux session opened by termux_session_start.",
     parameters = {
         InputSchema.Obj(properties = buildJsonObject {
-            put("session_id", buildJsonObject { put("type", "string"); put("description", "Session id to kill.") })
+            put("session_id", buildJsonObject {
+                put("type", "string")
+                put("description", "Session id to kill.")
+            })
         })
     },
     execute = { input ->
@@ -507,7 +592,10 @@ fun termuxSessionKillTool(context: Context): Tool = Tool(
         val session = input.jsonObject.optString("session_id")
             ?: return@Tool sessionErrorEnvelope("missing_session_id", "Pass session_id.")
         tmux(context, TmuxOps.killArgv(session))
-        listOf(UIMessagePart.Text(buildJsonObject { put("success", true); put("killed", session) }.toString()))
+        listOf(UIMessagePart.Text(buildJsonObject {
+            put("success", true)
+            put("killed", session)
+        }.toString()))
     }
 )
 
@@ -517,13 +605,17 @@ fun termuxSessionListTool(context: Context): Tool = Tool(
     parameters = { InputSchema.Obj(properties = buildJsonObject {}) },
     execute = { _ ->
         preflight(context)?.let { return@Tool it }
-        val list = (tmux(context, TmuxOps.listArgv()) as? CaptureResult.Success)?.let { parseSessions(it.stdout) } ?: emptyList()
+        val list =
+            (tmux(context, TmuxOps.listArgv()) as? CaptureResult.Success)?.let { parseSessions(it.stdout) }
+                ?: emptyList()
         listOf(UIMessagePart.Text(buildJsonObject {
             put("success", true)
             put("sessions", buildJsonArray {
                 list.forEach { s ->
                     add(buildJsonObject {
-                        put("session_id", s.name); put("created", s.created); put("last_activity", s.lastActivity)
+                        put("session_id", s.name)
+                        put("created", s.created)
+                        put("last_activity", s.lastActivity)
                     })
                 }
             })

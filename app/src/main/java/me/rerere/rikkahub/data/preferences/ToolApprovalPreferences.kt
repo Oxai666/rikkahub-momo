@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.rerere.rikkahub.data.ai.tools.ToolApprovalDefaults
 import me.rerere.rikkahub.data.log.AppLog
 
 private const val TAG = "ToolApprovalPreferences"
@@ -57,8 +58,12 @@ class ToolApprovalPreferences(private val context: Context) {
     // filtering existed) must never resurface in the settings list or an auto-approve
     // check, even before the lazy migration below gets a chance to persist the cleanup.
     val alwaysAllowFlow: Flow<Set<String>> = store.data.map {
-        migrateWorkspaceToolsFrom(it[K_ALWAYS_ALLOW].orEmpty()).first
+        validGrants(it[K_ALWAYS_ALLOW].orEmpty())
     }
+
+    private fun validGrants(stored: Set<String>): Set<String> =
+        migrateWorkspaceToolsFrom(stored).first
+            .filterTo(mutableSetOf()) { ToolApprovalDefaults.isAutoApprovable(it) }
 
     /** Live flow of the "I AM STUPID" global auto-approve flag. Default false. */
     val globalYoloFlow: Flow<Boolean> = store.data.map {
@@ -82,6 +87,11 @@ class ToolApprovalPreferences(private val context: Context) {
             AppLog.w(TAG, "refusing to add workspace tool '$toolName' to the global always-allow set")
             return
         }
+        // NO_ALWAYS_ALLOW 工具不允许持久授权
+        if (!ToolApprovalDefaults.isAutoApprovable(toolName)) {
+            AppLog.w(TAG, "refusing to grant always-allow to per-call tool '$toolName'")
+            return
+        }
         store.edit { it[K_ALWAYS_ALLOW] = (it[K_ALWAYS_ALLOW].orEmpty()) + toolName }
     }
 
@@ -91,19 +101,20 @@ class ToolApprovalPreferences(private val context: Context) {
      *  transaction when there is actually something to remove. */
     private suspend fun migrateAwayWorkspaceTools(): Set<String> {
         val stored = store.data.first()[K_ALWAYS_ALLOW].orEmpty()
-        val (_, removed) = migrateWorkspaceToolsFrom(stored)
-        if (removed.isEmpty()) return stored
+        val cleaned = validGrants(stored)
+        if (cleaned.size == stored.size) return cleaned
         // Return the post-edit snapshot, not the pre-edit `stored` read above: a concurrent
         // grantAlways landing between that read and this edit is persisted by DataStore's
         // read-modify-write but would otherwise be dropped from this call's return value.
         val result = store.edit { prefs ->
-            val (cleaned, actuallyRemoved) = migrateWorkspaceToolsFrom(prefs[K_ALWAYS_ALLOW].orEmpty())
-            if (actuallyRemoved.isNotEmpty()) {
-                AppLog.i(TAG, "removing stale workspace tool grants from always-allow: $actuallyRemoved")
-                prefs[K_ALWAYS_ALLOW] = cleaned
+            val current = prefs[K_ALWAYS_ALLOW].orEmpty()
+            val next = validGrants(current)
+            if (next.size != current.size) {
+                AppLog.i(TAG, "removing invalid tool grants from always-allow: ${current - next}")
+                prefs[K_ALWAYS_ALLOW] = next
             }
         }
-        return migrateWorkspaceToolsFrom(result[K_ALWAYS_ALLOW].orEmpty()).first
+        return validGrants(result[K_ALWAYS_ALLOW].orEmpty())
     }
 
     suspend fun revoke(toolName: String) {

@@ -16,8 +16,8 @@ import me.rerere.common.http.optString
 import me.rerere.rikkahub.data.pty.RootPtySessionRegistry
 
 /**
- * Root PTY tools. The session is interactive, so only pty_open asks for approval; after the
- * session exists the model can type into it. pty_close/read remain unapproved.
+ * Root PTY tools. Both opening a session and writing input into it ask for approval every
+ * call; pty_read / pty_close remain unapproved (read the screen / close the session).
  */
 fun ptyTools(registry: RootPtySessionRegistry): List<Tool> = listOf(
     ptyOpenTool(registry),
@@ -80,7 +80,8 @@ private fun ptyOpenTool(registry: RootPtySessionRegistry): Tool = Tool(
 
 private fun ptyWriteTool(registry: RootPtySessionRegistry): Tool = Tool(
     name = "pty_write",
-    description = "Type text or send special keys to an existing root PTY. Pass either data or keys. data is limited to 2 KB per call. Interactive input is not separately approved after pty_open, but hardline command patterns are still rejected.",
+    needsApproval = { true },
+    description = "Type text or send special keys to an existing root PTY. Pass either data or keys. data is limited to 2 KB per call. Each write requires user approval; hardline command patterns are still rejected.",
     parameters = {
         InputSchema.Obj(
             properties = buildJsonObject {
@@ -94,7 +95,10 @@ private fun ptyWriteTool(registry: RootPtySessionRegistry): Tool = Tool(
                 })
                 put("keys", buildJsonObject {
                     put("type", "array")
-                    put("description", "Special keys: ENTER, TAB, ESC, UP, DOWN, LEFT, RIGHT, HOME, END, PGUP, PGDN, BS, DEL, CTRL_C, CTRL_D, CTRL_L, SPACE.")
+                    put(
+                        "description",
+                        "Special keys: ENTER, TAB, ESC, UP, DOWN, LEFT, RIGHT, HOME, END, PGUP, PGDN, BS, DEL, CTRL_C, CTRL_D, CTRL_L, SPACE."
+                    )
                     put("items", buildJsonObject { put("type", "string") })
                 })
             },
@@ -137,7 +141,10 @@ private fun ptyReadTool(registry: RootPtySessionRegistry): Tool = Tool(
                 put("mode", buildJsonObject {
                     put("type", "string")
                     put("description", "diff (default) or full.")
-                    put("enum", buildJsonArray { add("diff"); add("full") })
+                    put("enum", buildJsonArray {
+                        add("diff")
+                        add("full")
+                    })
                 })
                 put("wait_ms", buildJsonObject {
                     put("type", "integer")

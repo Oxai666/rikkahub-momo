@@ -7,7 +7,6 @@ import java.io.FileOutputStream
 import java.security.SecureRandom
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
@@ -90,14 +89,28 @@ object BackupCrypto {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
                 init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
             }
+            // 不走 CipherInputStream：部分实现会吞掉 doFinal 的 AEADBadTagException，
+            // 且会把 I/O 错误一律当成密码不对。这里手动 update + doFinal 校验 tag。
             try {
-                CipherInputStream(dis, cipher).use { cis ->
-                    FileOutputStream(out).use { fos -> cis.copyTo(fos) }
+                FileOutputStream(out).use { fos ->
+                    val input = ByteArray(64 * 1024)
+                    val plain = ByteArray(64 * 1024 + 32)
+                    while (true) {
+                        val n = dis.read(input)
+                        if (n < 0) break
+                        val produced = cipher.update(input, 0, n, plain, 0)
+                        if (produced > 0) fos.write(plain, 0, produced)
+                    }
+                    val last = cipher.doFinal(plain, 0)
+                    if (last > 0) fos.write(plain, 0, last)
+                    fos.flush()
                 }
-            } catch (e: Exception) {
-                // GCM 校验失败在流关闭/读到末尾时才抛，统一当密码不对
+            } catch (e: AEADBadTagException) {
                 out.delete()
                 throw WrongBackupPasswordException().also { it.initCause(e) }
+            } catch (e: Throwable) {
+                out.delete()
+                throw e
             }
         }
     }
