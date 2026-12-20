@@ -7,8 +7,6 @@
   <p><b>你要的聊天手感，加一个真能碰到手机的 Agent 运行时。</b></p>
   <p>Android 8.0+ · arm64-v8a / x86_64 · Kotlin + Jetpack Compose · AGPL-3.0</p>
 
-  <img src="https://img.shields.io/github/v/release/Oxai666/rikkaHub-momo?style=flat-square" />
-  <img src="https://img.shields.io/github/downloads/Oxai666/rikkaHub-momo/total?style=flat-square" />
   <img src="https://img.shields.io/badge/Material%203-Expressive-6750A4?style=flat-square" />
 
   [下载 APK](../../releases) · [完整功能清单](docs/FEATURES.md) · [从源码构建](#从源码构建) · [常见问题](#常见问题) · [问题反馈](../../issues)
