@@ -16,8 +16,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.data.ai.tools.ToolErrors
-import rikka.shizuku.Shizuku
 import me.rerere.rikkahub.data.log.AppLog
+import rikka.shizuku.Shizuku
 
 private const val TAG = "ShizukuManager"
 
@@ -189,7 +189,9 @@ object ShizukuManager {
         .daemon(false)
         .processNameSuffix("shizuku")
         .debuggable(BuildConfig.DEBUG)
-        .version(BuildConfig.VERSION_CODE.toIntOrNull() ?: 1)
+        // AIDL 加了虚拟屏方法：版本号乘 100 + 2 保证 Shizuku 认识这是新接口的 user service
+        // （旧进程没有 vscreenCreate，直接调会被当作未知 transaction）。
+        .version((BuildConfig.VERSION_CODE.toIntOrNull() ?: 1) * 100 + 2)
         .also { cachedArgs = it }
 
     /**

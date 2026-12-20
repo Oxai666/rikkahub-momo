@@ -63,6 +63,8 @@ bouncycastle = "1.87"
 apache-sshd = "2.20.1"
 diffutils = "4.18"
 shizuku = "13.1.5"
+# 虚拟屏 helper 要反射 DisplayManager / InputManager 等 hidden API
+hiddenapibypass = "4.3"
 snakeyaml = "2.7"
 
 [libraries]
@@ -157,6 +159,7 @@ diffutils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref 
 # bindUserService + 自有的 AIDL 服务（IShizukuUserService.aidl）。
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 floatingx-app = { group = "io.github.petterpx", name = "floatingx-app", version.ref = "floatingx" }
