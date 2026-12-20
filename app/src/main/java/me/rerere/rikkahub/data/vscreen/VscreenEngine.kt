@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.data.vscreen
 
+import android.annotation.SuppressLint
 import android.content.AttributionSource
 import android.content.Context
 import android.content.ContextWrapper
@@ -552,6 +553,7 @@ object VscreenEngine {
             cached ?: ShellContextWrapper(buildSystemContext()).also { cached = it }
         }
 
+        @SuppressLint("BlockedPrivateApi")
         private fun buildSystemContext(): Context {
             val activityThread = Class.forName("android.app.ActivityThread")
             var thread: Any? = runCatching {
@@ -642,6 +644,8 @@ object VscreenEngine {
     }
 
     /** InputManager 反射注入：同时兼容 MotionEvent / KeyEvent，按 displayId 路由。 */
+    // hidden API（InputEvent.setDisplayId 等）运行时用 HiddenApiBypass 豁免，lint 这里显式放行
+    @SuppressLint("BlockedPrivateApi")
     private class InputInjector {
         private var inputManager: Any? = null
         private var injectMethod: Method? = null
