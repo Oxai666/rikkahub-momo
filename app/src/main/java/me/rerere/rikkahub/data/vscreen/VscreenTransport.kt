@@ -50,6 +50,9 @@ internal interface VscreenTransport {
 
     suspend fun requestSyncFrame(displayId: Int)
 
+    /** helper 进程里用 screencap 截虚拟屏，返回 PNG 字节；失败返回 null（原因见 lastError）。 */
+    suspend fun screenshot(displayId: Int): ByteArray?
+
     suspend fun diagnose(displayId: Int): String?
 
     fun isAlive(): Boolean
@@ -338,6 +341,23 @@ internal class PipeVscreenTransport(
     override suspend fun requestSyncFrame(displayId: Int) = withContext(Dispatchers.IO) {
         request(JSONObject().put("cmd", "sync").put("display_id", displayId))
         Unit
+    }
+
+    override suspend fun screenshot(displayId: Int): ByteArray? = withContext(Dispatchers.IO) {
+        val reply = request(JSONObject().put("cmd", "screenshot").put("display_id", displayId))
+            ?: return@withContext null
+        if (!reply.optBoolean("ok", false)) {
+            error = reply.optString("error").ifBlank { "$label 截图失败" }
+            return@withContext null
+        }
+        val base64 = reply.optString("png")
+        if (base64.isBlank()) {
+            error = "$label 截图返回为空"
+            return@withContext null
+        }
+        runCatching { android.util.Base64.decode(base64, android.util.Base64.DEFAULT) }
+            .onFailure { error = "$label 截图解码失败：${it.message}" }
+            .getOrNull()
     }
 
     override suspend fun diagnose(displayId: Int): String? = withContext(Dispatchers.IO) {

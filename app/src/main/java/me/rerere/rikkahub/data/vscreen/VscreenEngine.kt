@@ -274,6 +274,39 @@ object VscreenEngine {
         return injector.key(current.displayId, keyCode, metaState)
     }
 
+    /**
+     * 用系统 `screencap -p -d <displayId>` 在 helper 进程里直接截虚拟屏（PNG 字节）。
+     * 不再在 App 进程里开 MediaCodec + ImageReader 二次解码——那条路在这台机器上会原生崩溃。
+     */
+    fun capturePng(displayId: Int = -1): ByteArray? {
+        val current = session ?: run {
+            lastError = "虚拟屏没在运行"
+            return null
+        }
+        if (displayId >= 0 && current.displayId != displayId) {
+            lastError = "displayId 不匹配"
+            return null
+        }
+        val path = "/data/local/tmp/vscreen-${current.displayId}-${System.currentTimeMillis()}.png"
+        val command = "screencap -p -d ${current.displayId} ${shellQuote(path)}"
+        val result = runCatching { runShell(command, 8_000) }.getOrElse { t ->
+            lastError = "screencap 失败：${t.describe()}"
+            return null
+        }
+        if (result.exitCode != 0) {
+            lastError = "screencap 退出码 ${result.exitCode}：${result.output.trim().take(200)}"
+            runCatching { ProcessBuilder("sh", "-c", "rm -f ${shellQuote(path)}").start() }
+            return null
+        }
+        val bytes = runCatching { java.io.File(path).readBytes() }.getOrNull()
+        runCatching { ProcessBuilder("sh", "-c", "rm -f ${shellQuote(path)}").start() }
+        if (bytes == null || bytes.isEmpty()) {
+            lastError = "screencap 没有生成文件"
+            return null
+        }
+        return bytes
+    }
+
     /** 投送应用：解析启动 Activity 后用 `am start --display`（root 与 Shizuku shell 都能跑）。 */
     fun launchApp(displayId: Int, packageName: String): String? {
         val current = session ?: return "虚拟屏没在运行"

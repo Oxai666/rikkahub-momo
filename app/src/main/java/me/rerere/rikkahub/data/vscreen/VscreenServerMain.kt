@@ -125,6 +125,17 @@ object VscreenServerMain {
                 JSONObject().put("ok", error == null).apply { if (error != null) put("error", error) }
             }
 
+            "screenshot" -> {
+                val png = VscreenEngine.capturePng(request.optInt("display_id", -1))
+                if (png == null) {
+                    JSONObject().put("ok", false).put("error", VscreenEngine.lastError() ?: "截图失败")
+                } else {
+                    JSONObject()
+                        .put("ok", true)
+                        .put("png", android.util.Base64.encodeToString(png, android.util.Base64.NO_WRAP))
+                }
+            }
+
             "stream" -> {
                 val on = request.optBoolean("on", true)
                 VscreenEngine.setSinkEnabled(on)

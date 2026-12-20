@@ -519,33 +519,36 @@ object VirtualScreenManager {
             _state.value = _state.value.copy(error = "虚拟屏没在运行")
             return@withContext null
         }
-        if (current.width <= 0 || current.height <= 0) return@withContext null
-        ToolLog.i(TAG, "screenshot begin display=${current.displayId} ${current.width}x${current.height}")
-        val session = runCatching { VscreenScreenshotSession(current.width, current.height) }.getOrElse { t ->
-            ToolLog.e(TAG, "screenshot session init failed", t)
-            _state.value = _state.value.copy(error = "截图初始化失败：${t.message ?: t.javaClass.simpleName}")
+        val currentTransport = transport
+        if (currentTransport == null) {
+            _state.value = _state.value.copy(error = "虚拟屏通道已断开")
             return@withContext null
         }
-        val listener = FrameListener { data, isConfig, _ -> session.submit(data, isConfig) }
-        try {
-            addFrameListener(listener)
-            val currentTransport = transport
-            runCatching { currentTransport?.requestSyncFrame(current.displayId) }
-            val bitmap = session.awaitBitmap(2500)
-            if (bitmap == null) {
-                ToolLog.w(TAG, "screenshot timeout (no frame within 2500ms)")
-                _state.value = _state.value.copy(error = "截图超时（等不到关键帧）")
-            } else {
-                ToolLog.i(TAG, "screenshot ok ${bitmap.width}x${bitmap.height}")
-            }
-            bitmap
-        } catch (t: Throwable) {
-            ToolLog.e(TAG, "screenshot failed", t)
-            _state.value = _state.value.copy(error = "截图失败：${t.message ?: t.javaClass.simpleName}")
+        ToolLog.i(TAG, "screenshot begin display=${current.displayId} ${current.width}x${current.height}")
+        val startedAt = android.os.SystemClock.uptimeMillis()
+        val png = runCatching { currentTransport.screenshot(current.displayId) }.getOrElse { t ->
+            ToolLog.e(TAG, "screenshot transport threw", t)
             null
-        } finally {
-            removeFrameListener(listener)
-            runCatching { session.close() }
         }
+        if (png == null) {
+            val err = currentTransport.lastError() ?: "截图失败"
+            ToolLog.w(TAG, "screenshot failed: $err")
+            _state.value = _state.value.copy(error = err)
+            return@withContext null
+        }
+        val bitmap = runCatching {
+            android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
+        }.getOrNull()
+        if (bitmap == null) {
+            ToolLog.w(TAG, "screenshot decode bitmap failed (${png.size} bytes)")
+            _state.value = _state.value.copy(error = "截图解码失败")
+            return@withContext null
+        }
+        ToolLog.i(
+            TAG,
+            "screenshot ok ${bitmap.width}x${bitmap.height} png=${png.size}B " +
+                "took=${android.os.SystemClock.uptimeMillis() - startedAt}ms",
+        )
+        bitmap
     }
 }
