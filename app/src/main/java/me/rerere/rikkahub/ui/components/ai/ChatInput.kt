@@ -1167,8 +1167,8 @@ private fun AutoApproveButton(
                     R.string.setting_page_tool_approvals_yolo_off
                 },
             ),
-            // 比默认 24dp 小一丁点，跟外层 35dp 胶囊里的加号/思考键更齐
-            modifier = Modifier.size(21.dp),
+            // 跟旁边思考挡位的灯泡图标一样大（灯泡 Box 是 24dp）
+            modifier = Modifier.size(24.dp),
             tint = tint,
         )
     }

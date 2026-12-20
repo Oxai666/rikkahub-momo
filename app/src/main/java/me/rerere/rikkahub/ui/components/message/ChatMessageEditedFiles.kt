@@ -194,10 +194,15 @@ internal fun EditedFilesList(
                 }
             }
         }
-        if (hasMore && !expanded) {
+        if (hasMore) {
+            // 展开后也要能折回去：同一个芯片，展开时显示「折叠」
             ChatMessageFileChip(
-                text = "+${editedFiles.size - DEFAULT_VISIBLE_COUNT}",
-                onClick = { expanded = true },
+                text = if (expanded) {
+                    stringResource(R.string.a11y_collapse)
+                } else {
+                    "+${editedFiles.size - DEFAULT_VISIBLE_COUNT}"
+                },
+                onClick = { expanded = !expanded },
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             )
         }
