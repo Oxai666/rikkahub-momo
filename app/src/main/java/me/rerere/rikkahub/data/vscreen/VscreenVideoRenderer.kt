@@ -5,6 +5,8 @@ import android.media.MediaFormat
 import android.os.Build
 import android.view.Surface
 import java.nio.ByteBuffer
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -34,7 +36,7 @@ class VscreenVideoRenderer(
     private var pps: ByteArray? = null
     private var started = false
 
-    private val queue = ArrayDeque<ByteArray>()
+    private val queue = LinkedBlockingQueue<ByteArray>(MAX_QUEUE_FRAMES)
     private var dropUntilKeyFrame = false
 
     @Volatile
@@ -92,8 +94,7 @@ class VscreenVideoRenderer(
                 if (!H264Utils.isKeyFrame(data)) return
                 dropUntilKeyFrame = false
             }
-            queue.addLast(data)
-            lock.notifyAll()
+            queue.offer(data)
         }
     }
 
@@ -134,19 +135,12 @@ class VscreenVideoRenderer(
 
     private fun feedLoop(decoder: MediaCodec) {
         while (running) {
-            var next: ByteArray? = null
-            synchronized(lock) {
-                while (running && queue.isEmpty()) {
-                    try {
-                        lock.wait(50L)
-                    } catch (_: InterruptedException) {
-                        return
-                    }
-                }
-                if (!running) return
-                next = queue.removeFirst()
-            }
-            val frame = next ?: continue
+            val frame = try {
+                queue.poll(50L, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                return
+            } ?: continue
+            if (!running) return
             var inIndex = -1
             var attempts = 0
             while (running && inIndex < 0 && attempts++ < 400) {
@@ -196,7 +190,6 @@ class VscreenVideoRenderer(
         started = false
         running = false
         queue.clear()
-        lock.notifyAll()
         feedThread?.let { thread -> runCatching { thread.join(600) } }
         feedThread = null
         drainThread?.let { thread -> runCatching { thread.join(600) } }
