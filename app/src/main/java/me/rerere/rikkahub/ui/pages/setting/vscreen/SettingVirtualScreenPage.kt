@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +84,9 @@ fun SettingVirtualScreenPage() {
     var fpsText by rememberSaveable { mutableStateOf("30") }
     var qualityText by rememberSaveable { mutableStateOf("80") }
     var mirror by rememberSaveable { mutableStateOf(false) }
+    var backendName by rememberSaveable {
+        mutableStateOf((VirtualScreenManager.preferredBackend(context) ?: VscreenBackend.SHIZUKU).name)
+    }
     var packageInput by rememberSaveable { mutableStateOf("") }
     var launchMessage by remember { mutableStateOf<String?>(null) }
     var overlayShowing by remember { mutableStateOf(VirtualScreenOverlay.isShowing()) }
@@ -214,6 +218,39 @@ fun SettingVirtualScreenPage() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.setting_virtual_screen_backend_title),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = backendName == VscreenBackend.SHIZUKU.name,
+                                onClick = {
+                                    backendName = VscreenBackend.SHIZUKU.name
+                                    VirtualScreenManager.setPreferredBackend(context, VscreenBackend.SHIZUKU)
+                                },
+                                label = {
+                                    Text(stringResource(R.string.setting_virtual_screen_backend_shizuku))
+                                },
+                            )
+                            FilterChip(
+                                selected = backendName == VscreenBackend.ROOT.name,
+                                onClick = {
+                                    backendName = VscreenBackend.ROOT.name
+                                    VirtualScreenManager.setPreferredBackend(context, VscreenBackend.ROOT)
+                                },
+                                label = {
+                                    Text(stringResource(R.string.setting_virtual_screen_backend_root))
+                                },
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.setting_virtual_screen_backend_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -243,6 +280,8 @@ fun SettingVirtualScreenPage() {
                                     mirror = mirror,
                                     fps = fpsText.toIntOrNull()?.coerceIn(1, 60) ?: 30,
                                     quality = qualityText.toIntOrNull()?.coerceIn(10, 100) ?: 80,
+                                    backend = VscreenBackend.entries.firstOrNull { it.name == backendName }
+                                        ?: VscreenBackend.SHIZUKU,
                                 )
                                 busy = false
                             }

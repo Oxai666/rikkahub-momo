@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Group
@@ -317,7 +318,11 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                     SettingGroupItem(
                         title = stringResource(R.string.setting_page_virtual_screen),
                         subtitle = stringResource(R.string.setting_page_virtual_screen_desc),
-                        icon = { SettingGroupIcon(androidx.compose.ui.res.painterResource(R.drawable.ic_virtual_screen)) },
+                        icon = {
+                            SettingGroupIcon(
+                                androidx.compose.ui.res.painterResource(R.drawable.ic_virtual_screen)
+                            )
+                        },
                         onClick = { navController.navigate(Screen.SettingVirtualScreen) },
                     )
                 }
@@ -349,9 +354,19 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                         onClick = { navController.navigate(Screen.SettingSubAgents) },
                     )
                     SettingGroupItem(
+                        title = stringResource(R.string.setting_page_tool_logs),
+                        subtitle = stringResource(R.string.setting_page_tool_logs_desc),
+                        icon = { SettingGroupIcon(Icons.Rounded.Description) },
+                        onClick = { navController.navigate(Screen.ToolLog) },
+                    )
+                    SettingGroupItem(
                         title = stringResource(R.string.setting_page_tool_approvals),
                         subtitle = stringResource(R.string.setting_page_tool_approvals_yolo_off),
-                        icon = { SettingGroupIcon(androidx.compose.ui.res.painterResource(R.drawable.ic_auto_approve)) },
+                        icon = {
+                            SettingGroupIcon(
+                                androidx.compose.ui.res.painterResource(R.drawable.ic_auto_approve)
+                            )
+                        },
                         onClick = { navController.navigate(Screen.SettingToolApprovals) },
                     )
                 }

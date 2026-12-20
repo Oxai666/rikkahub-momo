@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.vscreen
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.rerere.rikkahub.data.log.ToolLog
 import me.rerere.rikkahub.data.root.RootPreferences
 import me.rerere.rikkahub.data.root.RootShell
 import org.json.JSONObject
@@ -129,6 +130,10 @@ internal class PipeVscreenTransport(
     @Volatile
     private var error: String? = null
 
+    private companion object {
+        const val TAG = "VscreenTransport"
+    }
+
     private fun stderrTail(): String = synchronized(stderr) { stderr.toString().trim().takeLast(400) }
 
     private fun startProcess(): Boolean {
@@ -136,12 +141,15 @@ internal class PipeVscreenTransport(
         synchronized(stderr) { stderr.setLength(0) }
         val proc = runCatching { launcher() }.getOrElse { failure ->
             error = "$label helper 启动失败：${failure.describe()}"
+            ToolLog.e(TAG, "$label launcher threw", failure)
             return false
         }
         if (proc == null) {
             error = "$label helper 启动失败（拿不到进程：Shizuku 未连接或 su 不可用）"
+            ToolLog.w(TAG, error ?: "$label launcher returned null")
             return false
         }
+        ToolLog.i(TAG, "$label helper started")
         process = proc
         alive = true
         closed = false
@@ -189,6 +197,7 @@ internal class PipeVscreenTransport(
             val reason = "$label helper 已退出" + if (detail.isBlank()) "" else "：$detail"
             pending.values.forEach { it.complete(JSONObject().put("ok", false).put("error", reason)) }
             pending.clear()
+            ToolLog.w(TAG, reason)
             if (!closed) {
                 error = reason
                 onLost(reason)
@@ -222,6 +231,7 @@ internal class PipeVscreenTransport(
         if (reply == null && alive) {
             val detail = stderrTail()
             error = "$label helper 无响应" + if (detail.isBlank()) "" else "：$detail"
+            ToolLog.w(TAG, error ?: "$label request timeout cmd=${json.optString("cmd")}")
         }
         return reply
     }

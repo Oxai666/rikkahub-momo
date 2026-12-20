@@ -130,6 +130,8 @@ class RikkaHubApp : Application() {
         // set cursor window size to 32MB
         DatabaseUtil.setCursorWindowSize(32 * 1024 * 1024)
 
+        // 工具/虚拟屏/崩溃排查日志（必须早于 CrashHandler，崩溃时同步落盘）
+        me.rerere.rikkahub.data.log.ToolLog.init(this)
         // install crash handler
         CrashHandler.install(this)
 
