@@ -93,6 +93,9 @@ fun SettingVirtualScreenPage() {
     var overlayHint by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        if (VirtualScreenManager.preferredBackend(context) == null) {
+            VirtualScreenManager.setPreferredBackend(context, VscreenBackend.SHIZUKU)
+        }
         if (!VirtualScreenManager.state.value.running) {
             VirtualScreenManager.restore(context)
         }

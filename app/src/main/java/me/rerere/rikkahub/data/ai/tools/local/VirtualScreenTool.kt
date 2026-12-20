@@ -181,6 +181,7 @@ private suspend fun virtualScreenExecute(context: Context, input: JsonElement): 
                         put("mirror", now.mirror)
                         put("fps", now.fps)
                         put("quality", now.quality)
+                        put("backend", now.backend?.name ?: "")
                         now.error?.let { put("error", it) }
                         if (ok) {
                             put(
@@ -323,6 +324,7 @@ private suspend fun virtualScreenExecute(context: Context, input: JsonElement): 
                         put("width", now.width)
                         put("height", now.height)
                         put("mirror", now.mirror)
+                        put("backend", now.backend?.name ?: "")
                         now.error?.let { put("error", it) }
                     }.toString()
                 )
