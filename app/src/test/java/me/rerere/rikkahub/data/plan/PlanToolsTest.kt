@@ -69,6 +69,21 @@ class PlanToolsTest {
     }
 
     @Test
+    fun `清空全部会收掉所有会话的计划`() = runBlocking {
+        val keyA = "plan-tools-test-clear-all-a"
+        val keyB = "plan-tools-test-clear-all-b"
+        updatePlanTool(keyA).execute(plan(step("甲", "pending")))
+        updatePlanTool(keyB).execute(plan(step("乙", "in_progress")))
+        assertEquals(1, PlanStore.latest(keyA).steps.size)
+        assertEquals(1, PlanStore.latest(keyB).steps.size)
+
+        PlanStore.clearAll()
+
+        assertTrue(PlanStore.latest(keyA).isEmpty)
+        assertTrue(PlanStore.latest(keyB).isEmpty)
+    }
+
+    @Test
     fun `超过十二步仍然拒绝`() = runBlocking {
         val key = "plan-tools-test-limit"
         val tooMany = buildJsonArray {

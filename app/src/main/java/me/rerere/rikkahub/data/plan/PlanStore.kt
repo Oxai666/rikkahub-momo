@@ -15,8 +15,9 @@ import java.util.concurrent.ConcurrentHashMap
  * 持久化用 JSON 文件（`files/agent-state/plans.json`），跟 [me.rerere.rikkahub.data.goal.GoalStore]
  * 一个思路：数据量小（最多 12 步），走 Room 要加 entity + Migration 不值当。
  *
- * 真正需要处理的是「进程被杀时卡在 in_progress 的步骤」——
- * 重启后会谎称还在执行第 3 步。用 [resetInProgress] 兜这个。
+ * 计划是「当前这一轮任务的进度检查表」，不是长期数据：一轮生成结束（ChatService.runTurn
+ * 收尾）就清掉；进程被杀留下的残留在 App 启动时用 [clearAll] 一次清空——否则重进对话
+ * 会先冒出上一轮的检查表，过几秒才自己消失。
  */
 object PlanStore {
 
@@ -93,24 +94,15 @@ object PlanStore {
     }
 
     /**
-     * 把所有卡在 in_progress 的步骤退回 pending。
+     * 清空所有会话的计划。
      *
-     * 进程重启后调用。不调的话界面会一直显示「第 3 步执行中」，
-     * 而实际上根本没人在跑。
+     * App 启动时调一次：新进程里没有任何回合在跑，上一进程留下的检查表不该再显示
+     * （以前会先冒出来、等 3 秒 doneShown 才消失，重进对话每次都闪一下）。
      */
-    fun resetInProgress(conversationId: String) {
-        val current = plans[conversationId] ?: return
-        if (current.steps.none { it.status == PlanStepStatus.IN_PROGRESS }) return
-        val fixed = current.copy(
-            steps = current.steps.map {
-                if (it.status == PlanStepStatus.IN_PROGRESS) it.copy(status = PlanStepStatus.PENDING) else it
-            },
-        )
-        set(conversationId, fixed)
-    }
-
-    /** 全局扫一遍，App 启动时调一次。 */
-    fun resetAllInProgress() {
-        plans.keys.toList().forEach(::resetInProgress)
+    fun clearAll() {
+        if (plans.isEmpty()) return
+        plans.clear()
+        flows.values.forEach { it.value = PlanSnapshot() }
+        persist()
     }
 }
