@@ -28,6 +28,7 @@ export class ApiError extends Error {
 const WEB_AUTH_STORAGE_KEY = "rikkahub:web-auth";
 const WEB_AUTH_REQUIRED_EVENT = "rikkahub:web-auth-required";
 const WEB_AUTH_EXPIRY_SKEW_MILLIS = 10_000;
+const WEB_AUTH_QUERY_KEY = "access_token";
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
@@ -129,12 +130,17 @@ export function onWebAuthRequired(
   };
 }
 
-/**
- * 旧版会把 token 拼进 URL query；现在登录时服务端同时下发 HttpOnly cookie，
- * 同源 <img>/文件请求会自动携带，不再把 token 暴露在 URL 里。
- */
 export function appendWebAuthQuery(url: string): string {
-  return url;
+  if (!isBrowser() || !url.startsWith("/api/")) return url;
+
+  const token = getValidWebAuthToken();
+  if (!token) return url;
+
+  const [pathWithQuery, hash = ""] = url.split("#", 2);
+  const separator = pathWithQuery.includes("?") ? "&" : "?";
+  const encodedToken = encodeURIComponent(token);
+  const nextPath = `${pathWithQuery}${separator}${WEB_AUTH_QUERY_KEY}=${encodedToken}`;
+  return hash ? `${nextPath}#${hash}` : nextPath;
 }
 
 /**

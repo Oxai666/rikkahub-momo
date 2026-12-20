@@ -60,10 +60,6 @@ internal fun jsonHasPlaintextSecret(raw: String?): Boolean {
 /** [SecretCipher] 的输出前缀。带这个前缀才当密文，其余一律按老明文读。 */
 private const val SECRET_PREFIX = "v1:"
 
-/** 盘上这个值是不是还没加密的明文（非空且没有 v1: 前缀）。 */
-internal fun needsSecretSealing(value: String?): Boolean =
-    value != null && value.isNotBlank() && !value.startsWith(SECRET_PREFIX)
-
 /**
  * 把明文 secret 变成密文。已经是密文、或者本来就是空串时原样返回 —— 所以这个函数可以被
  * 反复调用（每次写盘都过一遍也没问题）。

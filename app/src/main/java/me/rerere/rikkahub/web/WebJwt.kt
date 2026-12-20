@@ -36,15 +36,6 @@ internal object WebJwt {
         subject: String,
         issuedAtMillis: Long,
         expiresAtMillis: Long,
-    ): String = sign(secret.toByteArray(Charsets.UTF_8), issuer, audience, subject, issuedAtMillis, expiresAtMillis)
-
-    fun sign(
-        secret: ByteArray,
-        issuer: String,
-        audience: String,
-        subject: String,
-        issuedAtMillis: Long,
-        expiresAtMillis: Long,
     ): String {
         val payload = buildJsonObject {
             put("iss", issuer)
@@ -60,15 +51,6 @@ internal object WebJwt {
     fun verify(
         token: String,
         secret: String,
-        issuer: String,
-        audience: String,
-        subject: String,
-        nowMillis: Long = System.currentTimeMillis(),
-    ): Boolean = verify(token, secret.toByteArray(Charsets.UTF_8), issuer, audience, subject, nowMillis)
-
-    fun verify(
-        token: String,
-        secret: ByteArray,
         issuer: String,
         audience: String,
         subject: String,
@@ -102,9 +84,9 @@ internal object WebJwt {
         return true
     }
 
-    private fun hmac(secret: ByteArray, content: String): ByteArray {
+    private fun hmac(secret: String, content: String): ByteArray {
         val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(secret, "HmacSHA256"))
+        mac.init(SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
         return mac.doFinal(content.toByteArray(Charsets.UTF_8))
     }
 

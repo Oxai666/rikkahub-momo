@@ -44,19 +44,6 @@ private fun <T : Any> plain(
     set: Settings.(T) -> Settings,
 ) = SettingsField(key, property, set, encode = { it }, decode = { it })
 
-/** 单个字符串字段：写盘前 [sealSecret] 加密，读盘后 [unsealSecret] 还原。 */
-private fun sealedString(
-    key: Preferences.Key<String>,
-    property: KProperty1<Settings, String>,
-    set: Settings.(String) -> Settings,
-) = SettingsField(
-    key,
-    property,
-    set,
-    encode = { sealSecret(it) },
-    decode = { unsealSecret(it) },
-)
-
 /** 存成 JSON 字符串。 */
 private inline fun <reified T> json(
     key: Preferences.Key<String>,
@@ -233,10 +220,7 @@ internal val SETTINGS_FIELDS: List<SettingsField<*, *>> = with(SettingsStore) {
         plain(WEB_SERVER_ENABLED, Settings::webServerEnabled) { copy(webServerEnabled = it) },
         plain(WEB_SERVER_PORT, Settings::webServerPort) { copy(webServerPort = it) },
         plain(WEB_SERVER_JWT_ENABLED, Settings::webServerJwtEnabled) { copy(webServerJwtEnabled = it) },
-        sealedString(
-            WEB_SERVER_ACCESS_PASSWORD,
-            Settings::webServerAccessPassword
-        ) { copy(webServerAccessPassword = it) },
+        plain(WEB_SERVER_ACCESS_PASSWORD, Settings::webServerAccessPassword) { copy(webServerAccessPassword = it) },
         plain(WEB_SERVER_LOCALHOST_ONLY, Settings::webServerLocalhostOnly) { copy(webServerLocalhostOnly = it) },
 
         // 提示词注入
