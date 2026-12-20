@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -32,9 +33,11 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Delete01
@@ -42,7 +45,6 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.log.ToolLog
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.theme.CustomColors
-import me.rerere.rikkahub.ui.theme.JetBrainsMono
 import me.rerere.rikkahub.utils.CrashHandler
 
 /**
@@ -53,6 +55,7 @@ import me.rerere.rikkahub.utils.CrashHandler
 fun ToolLogPage() {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var lines by remember { mutableStateOf(ToolLog.history()) }
     var crashStack by remember { mutableStateOf(CrashHandler.getStackTrace(context)) }
@@ -76,9 +79,11 @@ fun ToolLogPage() {
                                 crashStack?.let { appendLine(it) }
                                 lines.forEach { appendLine(it) }
                             }
-                            runCatching {
-                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("ToolLog", all)))
-                                Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                runCatching {
+                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("ToolLog", all)))
+                                    Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+                                }
                             }
                         }
                     ) {
@@ -138,7 +143,7 @@ fun ToolLogPage() {
                             Text(
                                 text = stack,
                                 style = MaterialTheme.typography.bodySmall,
-                                fontFamily = JetBrainsMono,
+                                fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
@@ -159,7 +164,7 @@ fun ToolLogPage() {
                     Text(
                         text = line,
                         style = MaterialTheme.typography.bodySmall,
-                        fontFamily = JetBrainsMono,
+                        fontFamily = FontFamily.Monospace,
                     )
                 }
             }
