@@ -114,6 +114,7 @@ object VscreenEngine {
                 "Landroid/hardware/display/",
                 "Landroid/hardware/input/",
                 "Landroid/app/",
+                "Landroid/os/",
             )
         }
 
@@ -272,39 +273,6 @@ object VscreenEngine {
         if (displayId >= 0 && current.displayId != displayId) return false
         val injector = injector ?: InputInjector().also { this.injector = it }
         return injector.key(current.displayId, keyCode, metaState)
-    }
-
-    /**
-     * 用系统 `screencap -p -d <displayId>` 在 helper 进程里直接截虚拟屏（PNG 字节）。
-     * 不再在 App 进程里开 MediaCodec + ImageReader 二次解码——那条路在这台机器上会原生崩溃。
-     */
-    fun capturePng(displayId: Int = -1): ByteArray? {
-        val current = session ?: run {
-            lastError = "虚拟屏没在运行"
-            return null
-        }
-        if (displayId >= 0 && current.displayId != displayId) {
-            lastError = "displayId 不匹配"
-            return null
-        }
-        val path = "/data/local/tmp/vscreen-${current.displayId}-${System.currentTimeMillis()}.png"
-        val command = "screencap -p -d ${current.displayId} ${shellQuote(path)}"
-        val result = runCatching { runShell(command, 8_000) }.getOrElse { t ->
-            lastError = "screencap 失败：${t.describe()}"
-            return null
-        }
-        if (result.exitCode != 0) {
-            lastError = "screencap 退出码 ${result.exitCode}：${result.output.trim().take(200)}"
-            runCatching { ProcessBuilder("sh", "-c", "rm -f ${shellQuote(path)}").start() }
-            return null
-        }
-        val bytes = runCatching { java.io.File(path).readBytes() }.getOrNull()
-        runCatching { ProcessBuilder("sh", "-c", "rm -f ${shellQuote(path)}").start() }
-        if (bytes == null || bytes.isEmpty()) {
-            lastError = "screencap 没有生成文件"
-            return null
-        }
-        return bytes
     }
 
     /** 投送应用：解析启动 Activity 后用 `am start --display`（root 与 Shizuku shell 都能跑）。 */
@@ -735,27 +703,10 @@ object VscreenEngine {
         private var lastDispatchError: String? = null
 
         init {
-            val cls = runCatching { Class.forName("android.hardware.input.InputManager") }
-                .onFailure { initErrors += "class:${it.describe()}" }
-                .getOrNull()
-            if (cls != null) {
-                val getInstance = runCatching {
-                    cls.getDeclaredMethod("getInstance").apply { isAccessible = true }
-                }.recoverCatching {
-                    cls.getMethod("getInstance").apply { isAccessible = true }
-                }.onFailure { initErrors += "getInstance:${it.describe()}" }.getOrNull()
-                if (getInstance != null) {
-                    inputManager = runCatching { getInstance.invoke(null) }
-                        .onFailure { initErrors += "invoke getInstance:${it.describe()}" }
-                        .getOrNull()
+            if (!initFromInputManagerBinder()) {
+                if (!initFromSystemService()) {
+                    initFromInputManagerSingleton()
                 }
-                injectMethod = runCatching {
-                    cls.getDeclaredMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
-                        .apply { isAccessible = true }
-                }.recoverCatching {
-                    cls.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
-                        .apply { isAccessible = true }
-                }.onFailure { initErrors += "injectInputEvent:${it.describe()}" }.getOrNull()
             }
             setDisplayIdMethod = runCatching {
                 InputEvent::class.java.getDeclaredMethod("setDisplayId", Int::class.javaPrimitiveType)
@@ -764,6 +715,56 @@ object VscreenEngine {
                 InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
                     .apply { isAccessible = true }
             }.onFailure { initErrors += "setDisplayId:${it.describe()}" }.getOrNull()
+        }
+
+        /** 直接拿 IInputManager binder：app_process 里没有 Application，InputManager.getInstance() 会 NPE。 */
+        private fun initFromInputManagerBinder(): Boolean = runCatching {
+            val serviceManager = Class.forName("android.os.ServiceManager")
+            val getService = serviceManager.getDeclaredMethod("getService", String::class.java)
+                .apply { isAccessible = true }
+            val binder = getService.invoke(null, "input") as? android.os.IBinder
+                ?: error("ServiceManager.getService(\"input\") 返回 null")
+            val stub = Class.forName("android.hardware.input.IInputManager\$Stub")
+            val asInterface = stub.getMethod("asInterface", android.os.IBinder::class.java)
+            val proxy = asInterface.invoke(null, binder) ?: error("IInputManager.asInterface 返回 null")
+            val method = runCatching {
+                proxy.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+            }.recoverCatching {
+                Class.forName("android.hardware.input.IInputManager")
+                    .getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+            }.getOrNull() ?: error("找不到 injectInputEvent")
+            inputManager = proxy
+            injectMethod = method
+            true
+        }.onFailure { initErrors += "IInputManager:${it.describe()}" }.getOrDefault(false)
+
+        /** 用伪造的 shell Context 走 SystemServiceRegistry 拿 InputManager。 */
+        private fun initFromSystemService(): Boolean = runCatching {
+            val context = ShellContext.get()
+            val manager =
+                context.getSystemService(android.content.Context.INPUT_SERVICE) ?: error("getSystemService 返回 null")
+            val method = manager.javaClass.getMethod(
+                "injectInputEvent",
+                InputEvent::class.java,
+                Int::class.javaPrimitiveType,
+            )
+            inputManager = manager
+            injectMethod = method
+            true
+        }.onFailure { initErrors += "systemService:${it.describe()}" }.getOrDefault(false)
+
+        private fun initFromInputManagerSingleton() {
+            runCatching {
+                val cls = Class.forName("android.hardware.input.InputManager")
+                val getInstance = cls.getDeclaredMethod("getInstance").apply { isAccessible = true }
+                val manager = getInstance.invoke(null)
+                inputManager = manager
+                injectMethod = cls.getDeclaredMethod(
+                    "injectInputEvent",
+                    InputEvent::class.java,
+                    Int::class.javaPrimitiveType,
+                ).apply { isAccessible = true }
+            }.onFailure { initErrors += "getInstance:${it.describe()}" }
         }
 
         fun status(): String = buildString {
