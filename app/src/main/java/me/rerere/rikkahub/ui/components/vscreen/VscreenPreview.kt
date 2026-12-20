@@ -10,10 +10,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -23,7 +24,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import me.rerere.rikkahub.data.vscreen.VirtualScreenManager
+import kotlinx.coroutines.channels.Channel
 import me.rerere.rikkahub.data.vscreen.VscreenVideoRenderer
+
+private data class TouchCommand(val action: Int, val x: Float, val y: Float)
 
 /**
  * 虚拟屏的实时画面：H.264 硬解直接画到 TextureView（圆角裁剪），可选触摸注入。
@@ -44,6 +48,21 @@ fun VscreenPreview(
     val currentOnError = rememberUpdatedState(onError)
     val density = LocalDensity.current
     val radiusPx = with(density) { cornerRadius.toPx() }
+    // 触摸事件先进队列，再由单协程顺序发给引擎：pointerInput 的限制挂起作用域里不能直接调挂起函数
+    val touchChannel = remember(state.displayId) { Channel<TouchCommand>(Channel.UNLIMITED) }
+    LaunchedEffect(state.displayId, state.running) {
+        if (!state.running) return@LaunchedEffect
+        for (command in touchChannel) {
+            when (command.action) {
+                0 -> VirtualScreenManager.touchDown(command.x, command.y)
+                1 -> VirtualScreenManager.touchUp(command.x, command.y)
+                else -> VirtualScreenManager.touchMove(command.x, command.y)
+            }
+        }
+    }
+    DisposableEffect(state.displayId) {
+        onDispose { touchChannel.close() }
+    }
 
     Box(modifier = modifier) {
         if (state.running && state.width > 0 && state.height > 0 && state.displayId >= 0) {
@@ -115,18 +134,18 @@ fun VscreenPreview(
                                         return x to y
                                     }
                                     val start = map(down.position)
-                                    VirtualScreenManager.touchDown(start.first, start.second)
+                                    touchChannel.trySend(TouchCommand(0, start.first, start.second))
                                     down.consume()
                                     while (true) {
                                         val event = awaitPointerEvent()
                                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                         val mapped = map(change.position)
                                         if (!change.pressed) {
-                                            VirtualScreenManager.touchUp(mapped.first, mapped.second)
+                                            touchChannel.trySend(TouchCommand(1, mapped.first, mapped.second))
                                             change.consume()
                                             break
                                         }
-                                        VirtualScreenManager.touchMove(mapped.first, mapped.second)
+                                        touchChannel.trySend(TouchCommand(2, mapped.first, mapped.second))
                                         change.consume()
                                     }
                                 }

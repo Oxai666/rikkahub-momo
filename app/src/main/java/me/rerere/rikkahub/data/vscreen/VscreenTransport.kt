@@ -165,7 +165,7 @@ internal class ShizukuVscreenTransport(
                 ?.optString("error")?.ifBlank { null } ?: "投送失败"
         }
 
-    override suspend fun setStreamEnabled(displayId: Int, enabled: Boolean) = withContext(Dispatchers.IO) {
+    override suspend fun setStreamEnabled(displayId: Int, enabled: Boolean): Unit = withContext(Dispatchers.IO) {
         val api = api() ?: return@withContext
         if (!enabled) {
             runCatching { api.vscreenSetVideoSink(displayId, null) }
@@ -177,11 +177,13 @@ internal class ShizukuVscreenTransport(
             }
         }.also { sink = it }
         runCatching { api.vscreenSetVideoSink(displayId, current) }
+        Unit
     }
 
-    override suspend fun requestSyncFrame(displayId: Int) = withContext(Dispatchers.IO) {
+    override suspend fun requestSyncFrame(displayId: Int): Unit = withContext(Dispatchers.IO) {
         val api = service ?: return@withContext
         runCatching { api.vscreenRequestSyncFrame(displayId) }
+        Unit
     }
 
     override suspend fun diagnose(displayId: Int): String? = withContext(Dispatchers.IO) {

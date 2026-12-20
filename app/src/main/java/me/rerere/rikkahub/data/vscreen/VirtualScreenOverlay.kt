@@ -54,12 +54,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.ViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.ui.components.vscreen.VscreenPreview
 import me.rerere.rikkahub.ui.theme.RikkahubTheme
@@ -73,14 +73,14 @@ import me.rerere.rikkahub.ui.theme.RikkahubTheme
  *  - ✕：只关悬浮窗（虚拟屏继续跑）；⏹：停止虚拟屏
  *  - 画面走 [VscreenPreview]（H.264 硬解到 TextureView，圆角裁剪），触摸实时注入虚拟屏
  */
-object VirtualScreenOverlay {
+private const val PREFS = "rikkahub.vscreen.overlay"
+private const val KEY_X = "x"
+private const val KEY_Y = "y"
+private const val KEY_W = "width"
+private const val KEY_H = "height"
+private const val KEY_COLLAPSED = "collapsed"
 
-    private const val PREFS = "rikkahub.vscreen.overlay"
-    private const val KEY_X = "x"
-    private const val KEY_Y = "y"
-    private const val KEY_W = "width"
-    private const val KEY_H = "height"
-    private const val KEY_COLLAPSED = "collapsed"
+object VirtualScreenOverlay {
 
     private var windowManager: WindowManager? = null
     private var rootView: View? = null
@@ -165,8 +165,8 @@ object VirtualScreenOverlay {
         overlayOwner.attach()
         val composeView = ComposeView(app).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            ViewTreeLifecycleOwner.set(this, overlayOwner)
-            ViewTreeSavedStateRegistryOwner.set(this, overlayOwner)
+            setViewTreeLifecycleOwner(overlayOwner)
+            setViewTreeSavedStateRegistryOwner(overlayOwner)
             setContent {
                 RikkahubTheme {
                     OverlayContent(controller = ctl)
@@ -239,7 +239,7 @@ private class OverlayController(
     var view: View? = null
     val collapsed = mutableStateOf(collapsed)
 
-    private fun clamp() {
+    fun clamp() {
         params.width = params.width.coerceIn(minW, screenW)
         params.height = params.height.coerceIn(1, screenH)
         params.x = params.x.coerceIn(0, (screenW - params.width).coerceAtLeast(0))
