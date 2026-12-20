@@ -11,6 +11,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.view.InputDevice
@@ -123,19 +124,19 @@ object VscreenEngine {
         val bitrate = if (bitrateKbps > 0) bitrateKbps * 1000 else 4_000_000
 
         val context = runCatching { ShellContext.get() }.getOrElse { failure ->
-            lastError = "无法伪造 shell Context：${failure.message}"
+            lastError = "无法伪造 shell Context：${failure.describe()}"
             return null
         }
 
         val encoder = runCatching { createEncoder(alignedWidth, alignedHeight, safeFps, bitrate) }
             .getOrElse { failure ->
-                lastError = "H.264 编码器初始化失败：${failure.message}"
+                lastError = "H.264 编码器初始化失败：${failure.describe()}"
                 return null
             }
 
         val displayManager = runCatching { createDisplayManager(context) }.getOrElse { failure ->
             encoder.release()
-            lastError = "拿不到 DisplayManager：${failure.message}"
+            lastError = "拿不到 DisplayManager：${failure.describe()}"
             return null
         }
 
@@ -550,7 +551,38 @@ object VscreenEngine {
         private var cached: Context? = null
 
         fun get(): Context = cached ?: synchronized(this) {
-            cached ?: ShellContextWrapper(buildSystemContext()).also { cached = it }
+            cached ?: buildOnLooperThread().also { cached = it }
+        }
+
+        /**
+         * `new ActivityThread()` 会创建 Handler，要求当前线程已经 prepare 过 Looper；
+         * Shizuku/root helper 里调用引擎的可能是 stdin 线程（没有 Looper），
+         * 所以单独起一个带 Looper 的线程来造 Context。
+         */
+        private fun buildOnLooperThread(): Context {
+            if (Looper.myLooper() != null) {
+                runCatching { if (Looper.getMainLooper() == null) Looper.prepareMainLooper() }
+                return ShellContextWrapper(buildSystemContext())
+            }
+            var result: Context? = null
+            var failure: Throwable? = null
+            val thread = Thread({
+                if (Looper.getMainLooper() == null) {
+                    runCatching { Looper.prepareMainLooper() }
+                }
+                if (Looper.myLooper() == null) {
+                    runCatching { Looper.prepare() }
+                }
+                try {
+                    result = ShellContextWrapper(buildSystemContext())
+                } catch (t: Throwable) {
+                    failure = t
+                }
+            }, "vscreen-shell-context")
+            thread.start()
+            thread.join(6_000)
+            failure?.let { throw it }
+            return result ?: error("构建 shell Context 超时")
         }
 
         @SuppressLint("BlockedPrivateApi")
@@ -724,4 +756,20 @@ object VscreenDefaults {
     const val DEFAULT_FPS = 30
     const val DEFAULT_BITRATE_KBPS = 6000
     const val MAX_FPS = 60
+}
+
+private fun Throwable.describe(): String {
+    val parts = mutableListOf<String>()
+    var current: Throwable? = this
+    var guard = 0
+    while (current != null && guard++ < 5) {
+        val message = current.message
+        parts += if (message.isNullOrBlank()) {
+            current.javaClass.simpleName
+        } else {
+            "${current.javaClass.simpleName}: $message"
+        }
+        current = current.cause?.takeIf { it !== current }
+    }
+    return parts.joinToString(" <- ")
 }

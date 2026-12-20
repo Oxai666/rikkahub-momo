@@ -44,7 +44,7 @@ object VscreenServerMain {
                     val request = runCatching { JSONObject(line) }.getOrNull() ?: continue
                     val command = request.optString("cmd")
                     val reply = runCatching { handle(request) }.getOrElse {
-                        JSONObject().put("ok", false).put("error", it.message ?: it.javaClass.simpleName)
+                        JSONObject().put("ok", false).put("error", describeError(it))
                     }
                     if (!reply.has("cmd")) reply.put("cmd", command)
                     reply.put("id", request.optLong("id", -1L))
@@ -140,6 +140,22 @@ object VscreenServerMain {
 
             else -> JSONObject().put("ok", false).put("error", "unknown command")
         }
+    }
+
+    private fun describeError(t: Throwable): String {
+        val parts = mutableListOf<String>()
+        var current: Throwable? = t
+        var guard = 0
+        while (current != null && guard++ < 5) {
+            val message = current.message
+            parts += if (message.isNullOrBlank()) {
+                current.javaClass.simpleName
+            } else {
+                "${current.javaClass.simpleName}: $message"
+            }
+            current = current.cause?.takeIf { it !== current }
+        }
+        return parts.joinToString(" <- ")
     }
 
     private fun writeControl(out: OutputStream, json: String) {

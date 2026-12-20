@@ -1,8 +1,6 @@
 package me.rerere.rikkahub.shizuku
 
 import me.rerere.rikkahub.data.log.AppLog
-import me.rerere.rikkahub.data.vscreen.IVscreenVideoSink
-import me.rerere.rikkahub.data.vscreen.VscreenEngine
 
 /**
  * Runs under the shell UID, in the separate process Shizuku spawns for it (bound via
@@ -14,14 +12,8 @@ import me.rerere.rikkahub.data.vscreen.VscreenEngine
  * reflection in the spawned process. Actual process launch + bounded capture + timeout
  * enforcement lives in the Android-independent [ShizukuCommandRunner] so that logic can be
  * unit-tested on the host JVM without Shizuku or a device.
- *
- * 除了跑命令（exec），虚拟屏也挂在这里：[VscreenEngine] 直接在这个 shell-UID 进程里
- * 建 VirtualDisplay + H.264 硬件编码，视频帧通过 [IVscreenVideoSink] oneway 回调推回 App。
  */
 class ShizukuUserService : IShizukuUserService.Stub() {
-
-    @Volatile
-    private var videoSink: IVscreenVideoSink? = null
 
     init {
         AppLog.i(TAG, "constructor")
@@ -37,63 +29,9 @@ class ShizukuUserService : IShizukuUserService.Stub() {
         return result.toString()
     }
 
-    override fun vscreenCreate(
-        width: Int,
-        height: Int,
-        dpi: Int,
-        mirror: Boolean,
-        fps: Int,
-        bitrateKbps: Int,
-    ): Int {
-        val result = VscreenEngine.create(
-            width = width,
-            height = height,
-            dpi = dpi,
-            mirror = mirror,
-            fps = fps,
-            bitrateKbps = bitrateKbps,
-        )
-        return result?.displayId ?: -1
-    }
-
-    override fun vscreenDestroy(displayId: Int) {
-        VscreenEngine.destroy(if (displayId > 0) displayId else null)
-    }
-
-    override fun vscreenTouch(displayId: Int, action: Int, x: Float, y: Float): Boolean =
-        VscreenEngine.touch(displayId, action, x, y)
-
-    override fun vscreenKey(displayId: Int, keyCode: Int, metaState: Int): Boolean =
-        VscreenEngine.key(displayId, keyCode, metaState)
-
-    override fun vscreenLaunchApp(displayId: Int, packageName: String?): Boolean =
-        VscreenEngine.launchApp(displayId, packageName.orEmpty()) == null
-
-    override fun vscreenSetVideoSink(displayId: Int, sink: IVscreenVideoSink?) {
-        videoSink = sink
-        if (sink == null) {
-            VscreenEngine.setVideoSink(null)
-            return
-        }
-        VscreenEngine.setVideoSink { data, isConfig, ptsUs ->
-            val current = videoSink
-            if (current != null) {
-                runCatching { current.onVideoFrame(data, isConfig, ptsUs) }
-            }
-        }
-        VscreenEngine.setSinkEnabled(true)
-    }
-
-    override fun vscreenRequestSyncFrame(displayId: Int) {
-        VscreenEngine.requestSyncFrame(displayId)
-    }
-
-    override fun vscreenDiagnose(displayId: Int): String = VscreenEngine.diagnose(displayId)
-
     /** Reserved method Shizuku's server calls to tear this service down. */
     override fun destroy() {
         AppLog.i(TAG, "destroy")
-        runCatching { VscreenEngine.destroy(null) }
         System.exit(0)
     }
 

@@ -6,3 +6,8 @@
 # 不要在这里加 -dontoptimize 或 -dontshrink：那两个会连带关掉 R8 的裁剪，
 # 包体积和产物结构就跟 3.4.0 不一样了。
 -dontobfuscate
+
+# 虚拟屏：Shizuku.newProcess 是反射调的私有方法；VscreenServerMain 是 app_process 按类名起的入口
+-keep class rikka.shizuku.Shizuku { *; }
+-keep class me.rerere.rikkahub.shizuku.** { *; }
+-keep class me.rerere.rikkahub.data.vscreen.** { *; }

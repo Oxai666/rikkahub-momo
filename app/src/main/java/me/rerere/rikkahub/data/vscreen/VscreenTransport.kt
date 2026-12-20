@@ -5,9 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.data.root.RootPreferences
 import me.rerere.rikkahub.data.root.RootShell
-import me.rerere.rikkahub.shizuku.IShizukuUserService
-import me.rerere.rikkahub.shizuku.ShizukuManager
 import org.json.JSONObject
+import rikka.shizuku.Shizuku
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -23,7 +22,7 @@ internal data class CreateOutcome(
     val note: String?,
 )
 
-/** 虚拟屏控制通道：Shizuku（AIDL）和 root（管道）两套实现共用这套接口。 */
+/** 虚拟屏控制通道：Shizuku 和 root 共用「管道 + app_process helper」这套实现。 */
 internal interface VscreenTransport {
     suspend fun create(
         width: Int,
@@ -71,151 +70,45 @@ private fun parseOutcome(json: JSONObject, fallbackWidth: Int, fallbackHeight: I
     )
 }
 
-/** Shizuku 后端：直接调 ShizukuUserService 里的 VscreenEngine，帧走 AIDL oneway 回调。 */
-internal class ShizukuVscreenTransport(
-    context: Context,
-    private val onFrame: (ByteArray, Boolean, Long) -> Unit,
-    private val onLost: (String) -> Unit,
-) : VscreenTransport {
-
-    private val appContext = context.applicationContext
-
-    @Volatile
-    private var service: IShizukuUserService? = null
-
-    @Volatile
-    private var sink: IVscreenVideoSink? = null
-
-    @Volatile
-    private var error: String? = null
-
-    private suspend fun api(): IShizukuUserService? {
-        val current = service
-        if (current != null && runCatching { current.asBinder().isBinderAlive }.getOrDefault(false)) {
-            return current
-        }
-        val (bound, reason) = ShizukuManager.serviceOrError(appContext)
-        if (bound == null) {
-            error = reason
-            onLost(reason ?: "Shizuku 未连接")
-            return null
-        }
-        service = bound
-        return bound
-    }
-
-    override suspend fun create(
-        width: Int,
-        height: Int,
-        dpi: Int,
-        mirror: Boolean,
-        fps: Int,
-        bitrateKbps: Int,
-    ): CreateOutcome? = withContext(Dispatchers.IO) {
-        val api = api() ?: return@withContext null
-        val displayId = runCatching {
-            api.vscreenCreate(width, height, dpi, mirror, fps, bitrateKbps)
-        }.getOrElse { failure ->
-            error = "Shizuku 建屏调用失败：${failure.message}"
-            return@withContext null
-        }
-        if (displayId <= 0) {
-            error = "Shizuku 建屏失败（displayId=$displayId）；可能是这台机器不允许 shell 建虚拟屏"
-            return@withContext null
-        }
-        val diag = runCatching { api.vscreenDiagnose(displayId) }.getOrNull()
-        val parsed = diag?.let { runCatching { JSONObject(it) }.getOrNull() }
-        if (parsed != null && parsed.optBoolean("ok", false)) {
-            parseOutcome(parsed, width, height)
+private fun Throwable.describe(): String {
+    val parts = mutableListOf<String>()
+    var current: Throwable? = this
+    var guard = 0
+    while (current != null && guard++ < 5) {
+        val message = current.message
+        parts += if (message.isNullOrBlank()) {
+            current.javaClass.simpleName
         } else {
-            CreateOutcome(
-                displayId = displayId,
-                width = align16(width),
-                height = align16(height),
-                trusted = false,
-                codec = null,
-                note = null,
-            )
+            "${current.javaClass.simpleName}: $message"
         }
+        current = current.cause?.takeIf { it !== current }
     }
-
-    override suspend fun destroy(displayId: Int) {
-        val api = service ?: return
-        runCatching { api.vscreenSetVideoSink(displayId, null) }
-        runCatching { api.vscreenDestroy(displayId) }
-    }
-
-    override suspend fun touch(displayId: Int, action: Int, x: Float, y: Float): Boolean =
-        withContext(Dispatchers.IO) {
-            val api = api() ?: return@withContext false
-            runCatching { api.vscreenTouch(displayId, action, x, y) }.getOrDefault(false)
-        }
-
-    override suspend fun key(displayId: Int, keyCode: Int, metaState: Int): Boolean =
-        withContext(Dispatchers.IO) {
-            val api = api() ?: return@withContext false
-            runCatching { api.vscreenKey(displayId, keyCode, metaState) }.getOrDefault(false)
-        }
-
-    override suspend fun launchApp(displayId: Int, packageName: String): String? =
-        withContext(Dispatchers.IO) {
-            val api = api() ?: return@withContext "Shizuku 未连接"
-            val ok = runCatching { api.vscreenLaunchApp(displayId, packageName) }.getOrDefault(false)
-            if (ok) {
-                null
-            } else {
-                runCatching { JSONObject(api.vscreenDiagnose(displayId)) }.getOrNull()
-                    ?.optString("error")?.ifBlank { null } ?: "投送失败"
-            }
-        }
-
-    override suspend fun setStreamEnabled(displayId: Int, enabled: Boolean): Unit = withContext(Dispatchers.IO) {
-        val api = api() ?: return@withContext
-        if (!enabled) {
-            runCatching { api.vscreenSetVideoSink(displayId, null) }
-            return@withContext
-        }
-        val current = sink ?: object : IVscreenVideoSink.Stub() {
-            override fun onVideoFrame(data: ByteArray?, isConfig: Boolean, ptsUs: Long) {
-                if (data != null) onFrame(data, isConfig, ptsUs)
-            }
-        }.also { sink = it }
-        runCatching { api.vscreenSetVideoSink(displayId, current) }
-        Unit
-    }
-
-    override suspend fun requestSyncFrame(displayId: Int): Unit = withContext(Dispatchers.IO) {
-        val api = service ?: return@withContext
-        runCatching { api.vscreenRequestSyncFrame(displayId) }
-        Unit
-    }
-
-    override suspend fun diagnose(displayId: Int): String? = withContext(Dispatchers.IO) {
-        val api = service ?: return@withContext null
-        runCatching { api.vscreenDiagnose(displayId) }.getOrNull()
-    }
-
-    override fun isAlive(): Boolean {
-        val current = service ?: return false
-        return runCatching { current.asBinder().isBinderAlive }.getOrDefault(false)
-    }
-
-    override fun lastError(): String? = error
-
-    override fun close() {
-        sink = null
-        service = null
-    }
+    return parts.joinToString(" <- ")
 }
 
-/** root 后端：su 起 app_process 的 VscreenServerMain，stdin JSON 命令 / stdout 帧协议。 */
-internal class RootVscreenTransport(
+private fun shellQuote(value: String): String = "'" + value.replace("'", "'\"'\"'") + "'"
+
+private fun helperCommand(context: Context): String {
+    val apkPath = context.applicationInfo.sourceDir
+    return "CLASSPATH=${shellQuote(apkPath)} app_process /system/bin " +
+        "me.rerere.rikkahub.data.vscreen.VscreenServerMain"
+}
+
+/**
+ * 通用管道通道：拉起 VscreenServerMain 子进程，stdin 一行一条 JSON 命令，stdout 是
+ * [VscreenProtocol] 定长头包帧（控制回包 + H.264 帧）。
+ *
+ * Shizuku 与 root 的区别只在 [launcher]：前者反射 `Shizuku.newProcess`（shell UID 2000，
+ * 免 root），后者 `su -c`。
+ */
+internal class PipeVscreenTransport(
     context: Context,
+    private val label: String,
+    private val launcher: () -> Process?,
     private val onFrame: (ByteArray, Boolean, Long) -> Unit,
     private val onLost: (String) -> Unit,
 ) : VscreenTransport {
 
-    private val appContext = context.applicationContext
     private val pending = ConcurrentHashMap<Long, CompletableFuture<JSONObject>>()
     private val nextId = AtomicLong(1)
     private val writeLock = Any()
@@ -233,23 +126,17 @@ internal class RootVscreenTransport(
     @Volatile
     private var error: String? = null
 
-    private fun stderrTail(): String = synchronized(stderr) { stderr.toString().trim().takeLast(300) }
+    private fun stderrTail(): String = synchronized(stderr) { stderr.toString().trim().takeLast(400) }
 
     private fun startProcess(): Boolean {
         error = null
-        stderr.setLength(0)
-        val apkPath = appContext.applicationInfo.sourceDir
-        val command = "CLASSPATH=${shellQuote(apkPath)} app_process /system/bin " +
-            "me.rerere.rikkahub.data.vscreen.VscreenServerMain"
-        val argv = buildRootArgv(command)
-        if (argv == null) {
-            error = "找不到可用的 su（root 不可用）"
+        synchronized(stderr) { stderr.setLength(0) }
+        val proc = runCatching { launcher() }.getOrElse { failure ->
+            error = "$label helper 启动失败：${failure.describe()}"
             return false
         }
-        val proc = runCatching {
-            ProcessBuilder(argv).redirectErrorStream(false).start()
-        }.getOrElse { failure ->
-            error = "启动 root helper 失败：${failure.message}"
+        if (proc == null) {
+            error = "$label helper 启动失败（拿不到进程：Shizuku 未连接或 su 不可用）"
             return false
         }
         process = proc
@@ -257,7 +144,7 @@ internal class RootVscreenTransport(
         closed = false
         Thread({
             runCatching {
-                proc.errorStream.bufferedReader().useLines { lines ->
+                proc.errorStream?.bufferedReader()?.useLines { lines ->
                     lines.forEach { line ->
                         synchronized(stderr) {
                             if (stderr.length < 4000) stderr.appendLine(line)
@@ -265,7 +152,7 @@ internal class RootVscreenTransport(
                     }
                 }
             }
-        }, "vscreen-root-stderr").apply {
+        }, "vscreen-$label-stderr").apply {
             isDaemon = true
             start()
         }
@@ -295,26 +182,18 @@ internal class RootVscreenTransport(
                 // 管道断了按进程退出处理
             }
             alive = false
-            val reason = "虚拟屏 helper 已退出：${stderrTail()}"
+            val detail = stderrTail()
+            val reason = "$label helper 已退出" + if (detail.isBlank()) "" else "：$detail"
             pending.values.forEach { it.complete(JSONObject().put("ok", false).put("error", reason)) }
             pending.clear()
             if (!closed) {
                 error = reason
                 onLost(reason)
             }
-        }, "vscreen-root-stdout")
+        }, "vscreen-$label-stdout")
         thread.isDaemon = true
         thread.start()
         return true
-    }
-
-    private fun buildRootArgv(command: String): List<String>? {
-        val raw = RootPreferences.suCommand()
-        if ("{command}" in raw) {
-            return listOf("/system/bin/sh", "-c", raw.replace("{command}", shellQuote(command)))
-        }
-        val argv = RootShell.resolveCommand() ?: return null
-        return argv + listOf("-c", command)
     }
 
     private fun request(json: JSONObject): JSONObject? {
@@ -331,13 +210,16 @@ internal class RootVscreenTransport(
             }
         } catch (t: Throwable) {
             pending.remove(id)
-            error = "写管道失败：${t.message}"
-            onLost(error ?: "写管道失败")
+            error = "$label 写管道失败：${t.describe()}"
+            onLost(error ?: "$label 写管道失败")
             return null
         }
         val reply = runCatching { future.get(8, TimeUnit.SECONDS) }.getOrNull()
         pending.remove(id)
-        if (reply == null) error = "root helper 无响应"
+        if (reply == null && alive) {
+            val detail = stderrTail()
+            error = "$label helper 无响应" + if (detail.isBlank()) "" else "：$detail"
+        }
         return reply
     }
 
@@ -361,7 +243,7 @@ internal class RootVscreenTransport(
                 .put("bitrate_kbps", bitrateKbps)
         ) ?: return@withContext null
         if (!reply.optBoolean("ok", false)) {
-            error = reply.optString("error").ifBlank { "创建虚拟屏失败" }
+            error = reply.optString("error").ifBlank { "$label 创建虚拟屏失败" }
             return@withContext null
         }
         parseOutcome(reply, width, height)
@@ -404,7 +286,7 @@ internal class RootVscreenTransport(
                     .put("cmd", "launch")
                     .put("display_id", displayId)
                     .put("package", packageName)
-            ) ?: return@withContext error ?: "root helper 无响应"
+            ) ?: return@withContext error ?: "$label helper 无响应"
             if (reply.optBoolean("ok", false)) null else reply.optString("error").ifBlank { "投送失败" }
         }
 
@@ -422,7 +304,7 @@ internal class RootVscreenTransport(
         request(JSONObject().put("cmd", "diag").put("display_id", displayId))?.toString()
     }
 
-    override fun isAlive(): Boolean = alive && process?.isAlive == true
+    override fun isAlive(): Boolean = alive && process != null
 
     override fun lastError(): String? = error
 
@@ -440,6 +322,71 @@ internal class RootVscreenTransport(
         pending.values.forEach { it.complete(JSONObject().put("ok", false).put("error", "已关闭")) }
         pending.clear()
     }
-
-    private fun shellQuote(value: String): String = "'" + value.replace("'", "'\"'\"'") + "'"
 }
+
+/** root：su -c 拉起 app_process（模板模式 `{command}` 也兼容）。 */
+internal object RootProcessLauncher {
+    fun start(context: Context): Process? {
+        val command = helperCommand(context)
+        val raw = RootPreferences.suCommand()
+        val argv = if ("{command}" in raw) {
+            listOf("/system/bin/sh", "-c", raw.replace("{command}", shellQuote(command)))
+        } else {
+            (RootShell.resolveCommand() ?: return null) + listOf("-c", command)
+        }
+        return ProcessBuilder(argv).redirectErrorStream(false).start()
+    }
+}
+
+/**
+ * Shizuku：反射调 `Shizuku.newProcess`（私有方法，但它在 Shizuku 库类里，不受 Android hidden
+ * API 限制），以 shell UID（2000，Sui/root 模式下是 0）拉起同一个 helper。
+ *
+ * 不再走 bindUserService：那条路要 Shizuku 额外 fork user service 进程，实测 bind 会
+ * 超时；newProcess 直接拿到 Process 的 stdin/stdout，跟 root 后端共用同一套协议。
+ */
+internal object ShizukuProcessLauncher {
+    private val newProcessMethod by lazy {
+        runCatching {
+            Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java,
+            ).apply { isAccessible = true }
+        }.getOrNull()
+    }
+
+    fun start(context: Context): Process? {
+        val method = newProcessMethod ?: return null
+        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return null
+        val command = helperCommand(context)
+        return runCatching {
+            method.invoke(null, arrayOf("sh", "-c", command), null, null) as? Process
+        }.getOrNull()
+    }
+}
+
+internal class ShizukuVscreenTransport(
+    context: Context,
+    onFrame: (ByteArray, Boolean, Long) -> Unit,
+    onLost: (String) -> Unit,
+) : VscreenTransport by PipeVscreenTransport(
+    context = context,
+    label = "Shizuku",
+    launcher = { ShizukuProcessLauncher.start(context.applicationContext) },
+    onFrame = onFrame,
+    onLost = onLost,
+)
+
+internal class RootVscreenTransport(
+    context: Context,
+    onFrame: (ByteArray, Boolean, Long) -> Unit,
+    onLost: (String) -> Unit,
+) : VscreenTransport by PipeVscreenTransport(
+    context = context,
+    label = "root",
+    launcher = { RootProcessLauncher.start(context.applicationContext) },
+    onFrame = onFrame,
+    onLost = onLost,
+)
