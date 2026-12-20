@@ -8,24 +8,24 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -52,23 +52,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import me.rerere.rikkahub.ui.components.ai.ContextMeterButton
-import me.rerere.rikkahub.ui.components.ai.ContextUsageOverlay
-import me.rerere.rikkahub.ui.components.ai.buildContextUsage
 import androidx.compose.ui.unit.dp
-import me.rerere.ai.ui.UIMessagePart
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.ui.components.RikkaConfirmDialog
-import me.rerere.ui.toast.ToastType
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -76,6 +68,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.LeftToRightListBullet
@@ -94,12 +87,14 @@ import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellStatus
 import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.service.SessionActivity
-import me.rerere.rikkahub.ui.components.ai.GoalSheet
 import me.rerere.rikkahub.ui.components.ai.BackgroundTasksSheet
 import me.rerere.rikkahub.ui.components.ai.ChatAttachmentPickerActions
 import me.rerere.rikkahub.ui.components.ai.ChatInput
+import me.rerere.rikkahub.ui.components.ai.ContextMeterButton
 import me.rerere.rikkahub.ui.components.ai.FilesPicker
+import me.rerere.rikkahub.ui.components.ai.GoalSheet
 import me.rerere.rikkahub.ui.components.ai.SearchMode
+import me.rerere.rikkahub.ui.components.ai.buildContextUsage
 import me.rerere.rikkahub.ui.components.ai.completion.WorkspaceCompletionProvider
 import me.rerere.rikkahub.ui.components.ai.rememberChatAttachmentPickerActions
 import me.rerere.rikkahub.ui.context.LocalNavController
@@ -110,6 +105,8 @@ import me.rerere.rikkahub.ui.hooks.EditStateContent
 import me.rerere.rikkahub.ui.hooks.useEditState
 import me.rerere.rikkahub.utils.base64Decode
 import me.rerere.rikkahub.utils.navigateToChatPage
+import me.rerere.ui.components.RikkaConfirmDialog
+import me.rerere.ui.toast.ToastType
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
@@ -356,7 +353,6 @@ private fun ChatPageContent(
     val sessionActivity by vm.sessionActivity.collectAsStateWithLifecycle()
 
     var previewMode by rememberSaveable { mutableStateOf(false) }
-    var showContextMeter by remember { mutableStateOf(false) }
     // 工具定义 / 工具提示词的真实估算：工具表（= 助手/模型/设置/会话级覆盖）变了就重算一次
     val toolEstimate by vm.toolEstimate.collectAsStateWithLifecycle()
     LaunchedEffect(
@@ -466,7 +462,7 @@ private fun ChatPageContent(
                     drawerState = drawerState,
                     previewMode = previewMode,
                     contextUsage = contextUsage,
-                    onClickContextMeter = { showContextMeter = true },
+                    contextProvider = currentChatModel?.findProvider(setting.providers),
                     onNewChat = {
                         navigateToChatPage(navController)
                     },
@@ -663,18 +659,6 @@ private fun ChatPageContent(
 
     }
 
-    if (showContextMeter && contextUsage != null) {
-        Dialog(
-            onDismissRequest = { showContextMeter = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            ContextUsageOverlay(
-                usage = contextUsage,
-                provider = currentChatModel?.findProvider(setting.providers),
-                onDismiss = { showContextMeter = false },
-            )
-        }
-    }
 }
 
 @Composable
@@ -743,7 +727,7 @@ private fun TopBar(
     bigScreen: Boolean,
     previewMode: Boolean,
     contextUsage: me.rerere.rikkahub.ui.components.ai.ContextUsage?,
-    onClickContextMeter: () -> Unit,
+    contextProvider: ProviderSetting?,
     onNewChat: () -> Unit,
     onToggleOverview: () -> Unit,
     onUpdateTitle: (String) -> Unit
@@ -794,7 +778,7 @@ private fun TopBar(
             contextUsage?.let { usage ->
                 ContextMeterButton(
                     usage = usage,
-                    onClick = onClickContextMeter,
+                    provider = contextProvider,
                 )
                 Spacer(Modifier.width(4.dp))
             }

@@ -63,7 +63,7 @@ fun RootKeepAliveSection(rootAvailable: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var batteryExempt by remember { mutableStateOf(RootDiagnostics.isIgnoringBatteryOptimizations(context)) }
-    var phantom by remember { mutableStateOf<PhantomLimitStatus?>(null) }
+    var phantom by remember { mutableStateOf(PhantomLimitCache.status) }
     var phantomBusy by remember { mutableStateOf(false) }
     var phantomMessage by remember { mutableStateOf<String?>(null) }
     val romLabel = remember { RootDiagnostics.romLabel() }
@@ -75,10 +75,14 @@ fun RootKeepAliveSection(rootAvailable: Boolean) {
         batteryExempt = RootDiagnostics.isIgnoringBatteryOptimizations(context)
     }
 
+    // 同 Root 探测：第一次进页面查一次，之后直接用缓存；点「查询」/「解除」会刷新缓存
     LaunchedEffect(rootAvailable) {
-        if (rootAvailable) {
+        if (rootAvailable && !PhantomLimitCache.queried) {
             phantomBusy = true
-            phantom = withContext(Dispatchers.IO) { RootDiagnostics.queryPhantomLimit() }
+            val status = withContext(Dispatchers.IO) { RootDiagnostics.queryPhantomLimit() }
+            PhantomLimitCache.status = status
+            PhantomLimitCache.queried = true
+            phantom = status
             phantomBusy = false
         }
     }
@@ -194,7 +198,10 @@ fun RootKeepAliveSection(rootAvailable: Boolean) {
                                     scope.launch {
                                         phantomBusy = true
                                         phantomMessage = null
-                                        phantom = withContext(Dispatchers.IO) { RootDiagnostics.queryPhantomLimit() }
+                                        val status = withContext(Dispatchers.IO) { RootDiagnostics.queryPhantomLimit() }
+                                        PhantomLimitCache.status = status
+                                        PhantomLimitCache.queried = true
+                                        phantom = status
                                         phantomBusy = false
                                     }
                                 }
@@ -212,7 +219,10 @@ fun RootKeepAliveSection(rootAvailable: Boolean) {
                                         phantomBusy = true
                                         phantomMessage = null
                                         val ok = withContext(Dispatchers.IO) { RootDiagnostics.removePhantomLimit() }
-                                        phantom = withContext(Dispatchers.IO) { RootDiagnostics.queryPhantomLimit() }
+                                        val status = withContext(Dispatchers.IO) { RootDiagnostics.queryPhantomLimit() }
+                                        PhantomLimitCache.status = status
+                                        PhantomLimitCache.queried = true
+                                        phantom = status
                                         phantomBusy = false
                                         if (!ok) {
                                             phantomMessage = context.getString(R.string.setting_root_phantom_failed)
@@ -355,4 +365,13 @@ private fun KeepAliveRow(
             StatusPill(text = pill, tone = tone)
         }
     }
+}
+
+/** Phantom 限制查询结果的进程级缓存（第一次进 Root 页查一次，之后复用）。 */
+private object PhantomLimitCache {
+    @Volatile
+    var queried: Boolean = false
+
+    @Volatile
+    var status: PhantomLimitStatus? = null
 }

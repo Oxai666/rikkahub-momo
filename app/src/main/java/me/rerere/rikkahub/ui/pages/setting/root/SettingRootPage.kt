@@ -27,7 +27,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,9 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -83,8 +79,8 @@ fun SettingRootPage() {
     val ptyInfos by registry.infos.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    var probing by remember { mutableStateOf(true) }
-    var probe by remember { mutableStateOf<RootShell.Probe?>(null) }
+    var probing by remember { mutableStateOf(!RootProbeCache.probed) }
+    var probe by remember { mutableStateOf(RootProbeCache.probe) }
     var testOutput by remember { mutableStateOf<String?>(null) }
     var testRunning by remember { mutableStateOf(false) }
     var ptyTestOutput by remember { mutableStateOf<String?>(null) }
@@ -96,23 +92,18 @@ fun SettingRootPage() {
         if (refreshJob?.isActive == true) return
         refreshJob = scope.launch {
             probing = true
-            probe = withContext(Dispatchers.IO) { RootShell.probe() }
+            val result = withContext(Dispatchers.IO) { RootShell.probe() }
+            RootProbeCache.probe = result
+            RootProbeCache.probed = true
+            probe = result
             probing = false
         }
     }
 
-    LaunchedEffect(Unit) { refresh() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var firstResumeSkipped by remember { mutableStateOf(false) }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (firstResumeSkipped) refresh() else firstResumeSkipped = true
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    // 一个进程里只在第一次进页面时跑一次 su 探测；之后再进这个页面直接拿上次结果，
+    // 不再每次进来都刷新（要重测就点大卡上的「重新检测」或保存/重置 su 命令）。
+    LaunchedEffect(Unit) {
+        if (!RootProbeCache.probed) refresh()
     }
 
     Scaffold(
@@ -348,4 +339,16 @@ fun SettingRootPage() {
             )
         }
     }
+}
+
+/**
+ * Root 探测结果的进程级缓存：第一次进 Root 页跑一次 su，之后复用；
+ * 进程被杀后清空，下次进来重新探测。
+ */
+private object RootProbeCache {
+    @Volatile
+    var probed: Boolean = false
+
+    @Volatile
+    var probe: RootShell.Probe? = null
 }

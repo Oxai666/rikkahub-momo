@@ -11,31 +11,34 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.supportsQuota
@@ -48,7 +51,6 @@ import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.lastContextTokens
 import me.rerere.rikkahub.ui.components.ui.AutoAIIcon
-import me.rerere.rikkahub.ui.theme.AppShapes
 import me.rerere.rikkahub.utils.estimateTokens
 import me.rerere.rikkahub.utils.formatNumber
 import kotlin.math.roundToInt
@@ -288,10 +290,11 @@ fun buildContextUsage(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContextMeterButton(
     usage: ContextUsage,
-    onClick: () -> Unit,
+    provider: ProviderSetting?,
     modifier: Modifier = Modifier,
 ) {
     val container = MaterialTheme.colorScheme.surfaceContainer
@@ -301,32 +304,69 @@ fun ContextMeterButton(
         usage.fractionUsed >= 0.4f -> Color(0xFFFFC857)
         else -> MaterialTheme.colorScheme.primary
     }
-    Surface(
-        modifier = modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = container,
+    val tooltipState = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+
+    // 跟底部用量行同一个 RichTooltip：同一层 Popup、同一套 Material 外观和进出场动画，
+    // 不再是 Dialog 里挂在顶上的一张「贴图」。
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        tooltip = {
+            RichTooltip(
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.context_meter_used,
+                                usage.used.formatNumber(),
+                                usage.total.formatNumber(),
+                            ),
+                        )
+                        Text(
+                            text = stringResource(R.string.context_meter_used_percent, usage.usedPercent),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+            ) {
+                ContextUsagePanel(usage = usage, provider = provider)
+            }
+        },
+        state = tooltipState,
+        enableUserInput = false,
+        modifier = modifier,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.size(24.dp)) {
-                val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                drawArc(
-                    color = trackColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    style = stroke,
-                )
-                if (usage.fractionUsed > 0f) {
+        Surface(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable { scope.launch { tooltipState.show() } },
+            shape = CircleShape,
+            color = container,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.size(24.dp)) {
+                    val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
                     drawArc(
-                        color = progressColor,
+                        color = trackColor,
                         startAngle = -90f,
-                        sweepAngle = usage.fractionUsed * 360f,
+                        sweepAngle = 360f,
                         useCenter = false,
                         style = stroke,
                     )
+                    if (usage.fractionUsed > 0f) {
+                        drawArc(
+                            color = progressColor,
+                            startAngle = -90f,
+                            sweepAngle = usage.fractionUsed * 360f,
+                            useCenter = false,
+                            style = stroke,
+                        )
+                    }
                 }
             }
         }
@@ -341,10 +381,9 @@ private data class Category(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ContextUsageOverlay(
+private fun ContextUsagePanel(
     usage: ContextUsage,
     provider: ProviderSetting?,
-    onDismiss: () -> Unit,
 ) {
     val palette = listOf(
         Color(0xFF8AB4F8),
@@ -395,145 +434,103 @@ fun ContextUsageOverlay(
     )
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.18f))
-            .clickable(onClick = onDismiss),
+    Column(
+        modifier = Modifier.widthIn(min = 248.dp, max = 320.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Surface(
+        Row(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 56.dp, start = 16.dp, end = 16.dp)
-                .fillMaxWidth(),
-            shape = AppShapes.CardMedium,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            onClick = {},
+                .fillMaxWidth()
+                .height(18.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(trackColor),
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.context_meter_used,
-                            usage.used.formatNumber(),
-                            usage.total.formatNumber(),
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.context_meter_used_percent,
-                            usage.usedPercent,
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            categories.forEach { category ->
+                if (category.tokens > 0) {
+                    Spacer(
+                        Modifier
+                            .weight(category.tokens.toFloat())
+                            .fillMaxHeight()
+                            .background(category.color),
                     )
                 }
+            }
+            val free = (usage.total - usage.used).coerceAtLeast(0)
+            if (free > 0) {
+                Spacer(Modifier.weight(free.toFloat()).fillMaxHeight())
+            }
+        }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(18.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(trackColor),
-                ) {
-                    categories.forEach { category ->
-                        if (category.tokens > 0) {
-                            Spacer(
-                                Modifier
-                                    .weight(category.tokens.toFloat())
-                                    .fillMaxHeight()
-                                    .background(category.color),
-                            )
-                        }
-                    }
-                    val free = (usage.total - usage.used).coerceAtLeast(0)
-                    if (free > 0) {
-                        Spacer(Modifier.weight(free.toFloat()).fillMaxHeight())
-                    }
-                }
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    categories.forEach { category ->
-                        if (category.tokens > 0) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier
-                                        .size(8.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(category.color)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = "${category.label} ${category.tokens.formatNumber()}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (usage.actualUsed > 0) {
-                    Text(
-                        text = stringResource(
-                            R.string.context_meter_actual_usage,
-                            usage.actualUsed.formatNumber(),
-                            usage.cached.formatNumber(),
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                if (provider != null) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(top = 4.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AutoAIIcon(
-                            name = provider.name,
-                            modifier = Modifier.size(20.dp),
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            categories.forEach { category ->
+                if (category.tokens > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(category.color)
                         )
+                        Spacer(Modifier.width(5.dp))
                         Text(
-                            text = provider.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
+                            text = "${category.label} ${category.tokens.formatNumber()}",
+                            style = MaterialTheme.typography.labelSmall,
                         )
-                        if (provider.supportsQuota) {
-                            ProviderQuotaText(
-                                providerSetting = provider,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                 }
+            }
+        }
 
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = stringResource(R.string.context_meter_estimated),
+        if (usage.actualUsed > 0) {
+            Text(
+                text = stringResource(
+                    R.string.context_meter_actual_usage,
+                    usage.actualUsed.formatNumber(),
+                    usage.cached.formatNumber(),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (provider != null) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AutoAIIcon(
+                    name = provider.name,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = provider.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                if (provider.supportsQuota) {
+                    ProviderQuotaText(
+                        providerSetting = provider,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.context_meter_estimated),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
