@@ -1,8 +1,8 @@
 # RikkaHub MoMo 功能总览
 
 > 标注说明：`[原生]` = 继承自上游 RikkaHub 3.3.4 基线；`[上游]` = 已同步的上游 3.4.0 更新；`[新增]` = 相对上游增加或改写的部分。
-> 版本 3.4.0 · 1,154 个 Kotlin 文件 · 232,660 行 · 14 个 Gradle 模块
-> 分支 `feat/flit-ui`，代码 HEAD `01d42275`；UI 已换成 Material 3 Expressive + FLIT 风格。
+> 版本 3.4.0 · 14 个 Gradle 模块
+> 分支 `feat/flit-ui`；UI 已换成 Material 3 Expressive + FLIT 风格。
 
 ---
 
@@ -239,7 +239,7 @@ mcp__<server>__<tool>
 | Root PTY | `pty_open/write/read/close` 常驻交互式 root shell；真 PTY、`vi/top`、作业控制、屏幕 diff；可同时开多个会话，终端顶栏标签切换 |
 | Shizuku | shell-UID 提权，应用管理 / appops / settings 读写 |
 | Termux | 一次性命令 + tmux 持久会话 |
-| 虚拟屏幕 | 独立 VirtualDisplay，截图 / 投送应用 / 触摸注入，需要 root；帧率 1–60、码率/画质 10–100 可自定义，参数持久化并在自愈重建时沿用 |
+| 虚拟屏幕 | 独立 VirtualDisplay，启动方式可选 Shizuku / root（选择持久化，AI 工具沿用同一后端）；helper 进程 H.264 硬编 → 管道帧（无监听端口）→ App 硬解，默认 1080×1920@30fps、画质 10–100；缓存 config + GOP，切窗/收起再展开不黑屏；实时触摸注入（`IInputManager` binder）与 AI 截图（ByteBuffer 解码）/ 点按 / 滑动 / 按键 / 投送应用；悬浮小船可拖动、折叠、缩放并记住位置尺寸 |
 
 这几套都默认关闭，需在助手 → 本地工具里逐个开启。
 
