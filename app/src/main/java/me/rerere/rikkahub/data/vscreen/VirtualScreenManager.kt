@@ -138,7 +138,18 @@ object VirtualScreenManager {
     }
 
     private fun clearPersisted(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        // 只清运行态参数，保留用户选的启动方式（KEY_BACKEND），否则 stop 一次后 AI 又回 AUTO
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_WAS_RUNNING)
+            .remove(KEY_WIDTH)
+            .remove(KEY_HEIGHT)
+            .remove(KEY_DPI)
+            .remove(KEY_MIRROR)
+            .remove(KEY_FPS)
+            .remove(KEY_QUALITY)
+            .remove(KEY_PACKAGE)
+            .remove(KEY_ACTIVITY)
+            .apply()
     }
 
     private fun dispatchFrame(data: ByteArray, isConfig: Boolean, ptsUs: Long) {
