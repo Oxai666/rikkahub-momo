@@ -78,8 +78,8 @@ fun SettingVirtualScreenPage() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var busy by remember { mutableStateOf(false) }
-    var widthText by rememberSaveable { mutableStateOf("720") }
-    var heightText by rememberSaveable { mutableStateOf("1280") }
+    var widthText by rememberSaveable { mutableStateOf("1080") }
+    var heightText by rememberSaveable { mutableStateOf("1920") }
     var fpsText by rememberSaveable { mutableStateOf("30") }
     var qualityText by rememberSaveable { mutableStateOf("80") }
     var mirror by rememberSaveable { mutableStateOf(false) }
@@ -238,8 +238,8 @@ fun SettingVirtualScreenPage() {
                                 busy = true
                                 VirtualScreenManager.start(
                                     context = context,
-                                    width = widthText.toIntOrNull()?.coerceIn(240, 2160) ?: 720,
-                                    height = heightText.toIntOrNull()?.coerceIn(240, 2160) ?: 1280,
+                                    width = widthText.toIntOrNull()?.coerceIn(240, 2160) ?: 1080,
+                                    height = heightText.toIntOrNull()?.coerceIn(240, 2160) ?: 1920,
                                     mirror = mirror,
                                     fps = fpsText.toIntOrNull()?.coerceIn(1, 60) ?: 30,
                                     quality = qualityText.toIntOrNull()?.coerceIn(10, 100) ?: 80,

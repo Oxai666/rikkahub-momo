@@ -17,6 +17,7 @@ import me.rerere.rikkahub.data.root.RootShell
 import me.rerere.rikkahub.shizuku.ShizukuManager
 import me.rerere.rikkahub.shizuku.ShizukuStatus
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 
 private const val TAG = "VirtualScreen"
 
@@ -42,7 +43,7 @@ object VirtualScreenManager {
         val width: Int = 0,
         val height: Int = 0,
         val mirror: Boolean = false,
-        val fps: Int = 15,
+        val fps: Int = 30,
         val quality: Int = 80,
         val displayId: Int = -1,
         val error: String? = null,
@@ -182,11 +183,11 @@ object VirtualScreenManager {
      */
     suspend fun start(
         context: Context,
-        width: Int = 720,
-        height: Int = 1280,
+        width: Int = 1080,
+        height: Int = 1920,
         dpi: Int = 320,
         mirror: Boolean = false,
-        fps: Int = 15,
+        fps: Int = 30,
         quality: Int = 80,
     ): Boolean = withContext(Dispatchers.IO) {
         if (_state.value.running) return@withContext true
@@ -291,11 +292,11 @@ object VirtualScreenManager {
         if (_state.value.running) return@withContext true
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_WAS_RUNNING, false)) return@withContext false
-        val width = prefs.getInt(KEY_WIDTH, 720)
-        val height = prefs.getInt(KEY_HEIGHT, 1280)
+        val width = prefs.getInt(KEY_WIDTH, 1080)
+        val height = prefs.getInt(KEY_HEIGHT, 1920)
         val dpi = prefs.getInt(KEY_DPI, 320)
         val mirror = prefs.getBoolean(KEY_MIRROR, false)
-        val fps = prefs.getInt(KEY_FPS, 15).coerceIn(1, 60)
+        val fps = prefs.getInt(KEY_FPS, 30).coerceIn(1, 60)
         val quality = prefs.getInt(KEY_QUALITY, 80).coerceIn(10, 100)
         val ok = start(context, width, height, dpi = dpi, mirror = mirror, fps = fps, quality = quality)
         if (!ok) {
@@ -347,6 +348,21 @@ object VirtualScreenManager {
                 if (displayId < 0) return@withLock
                 runCatching { currentTransport.setStreamEnabled(displayId, streamWanted) }
             }
+        }
+    }
+
+    private val touchSender = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "vscreen-touch").apply { isDaemon = true }
+    }
+
+    /** 预览手势直通入口：非挂起、不阻塞主线程，单线程按序写管道。 */
+    fun sendTouchNoWait(action: Int, x: Float, y: Float) {
+        val current = _state.value
+        if (!current.running || current.displayId < 0) return
+        val currentTransport = transport ?: return
+        val displayId = current.displayId
+        touchSender.execute {
+            runCatching { currentTransport.touchNoWait(displayId, action, x, y) }
         }
     }
 
@@ -447,20 +463,26 @@ object VirtualScreenManager {
             return@withContext null
         }
         if (current.width <= 0 || current.height <= 0) return@withContext null
-        val session = VscreenScreenshotSession(current.width, current.height)
+        val session = runCatching { VscreenScreenshotSession(current.width, current.height) }.getOrElse { t ->
+            _state.value = _state.value.copy(error = "截图初始化失败：${t.message ?: t.javaClass.simpleName}")
+            return@withContext null
+        }
         val listener = FrameListener { data, isConfig, _ -> session.submit(data, isConfig) }
-        addFrameListener(listener)
-        val currentTransport = transport
-        runCatching { currentTransport?.requestSyncFrame(current.displayId) }
         try {
+            addFrameListener(listener)
+            val currentTransport = transport
+            runCatching { currentTransport?.requestSyncFrame(current.displayId) }
             val bitmap = session.awaitBitmap(2500)
             if (bitmap == null) {
                 _state.value = _state.value.copy(error = "截图超时（等不到关键帧）")
             }
             bitmap
+        } catch (t: Throwable) {
+            _state.value = _state.value.copy(error = "截图失败：${t.message ?: t.javaClass.simpleName}")
+            null
         } finally {
             removeFrameListener(listener)
-            session.close()
+            runCatching { session.close() }
         }
     }
 }

@@ -37,6 +37,9 @@ internal interface VscreenTransport {
 
     suspend fun touch(displayId: Int, action: Int, x: Float, y: Float): Boolean
 
+    /** 预览手势用：不等回包、不阻塞调用线程地把触摸事件写进管道（保序）。 */
+    fun touchNoWait(displayId: Int, action: Int, x: Float, y: Float): Boolean
+
     suspend fun key(displayId: Int, keyCode: Int, metaState: Int): Boolean
 
     /** 成功返回 null，失败返回中文原因。 */
@@ -270,10 +273,21 @@ internal class PipeVscreenTransport(
             reply.optBoolean("ok", false)
         }
 
+    override fun touchNoWait(displayId: Int, action: Int, x: Float, y: Float): Boolean {
+        val json = JSONObject()
+            .put("cmd", "touch")
+            .put("display_id", displayId)
+            .put("action", action)
+            .put("x", x.toDouble())
+            .put("y", y.toDouble())
+        return sendNoWait(json)
+    }
+
     private fun sendNoWait(json: JSONObject): Boolean {
         val proc = process ?: return false
         if (!alive) return false
         json.put("id", nextId.getAndIncrement())
+        json.put("noreply", true)
         return runCatching {
             synchronized(writeLock) {
                 proc.outputStream.write((json.toString() + "\n").toByteArray(Charsets.UTF_8))

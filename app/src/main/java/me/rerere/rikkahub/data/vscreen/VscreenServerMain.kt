@@ -43,12 +43,17 @@ object VscreenServerMain {
                     val line = input.readLine() ?: break
                     val request = runCatching { JSONObject(line) }.getOrNull() ?: continue
                     val command = request.optString("cmd")
-                    val reply = runCatching { handle(request) }.getOrElse {
-                        JSONObject().put("ok", false).put("error", describeError(it))
+                    val noReply = request.optBoolean("noreply", false)
+                    if (noReply) {
+                        runCatching { handle(request) }
+                    } else {
+                        val reply = runCatching { handle(request) }.getOrElse {
+                            JSONObject().put("ok", false).put("error", describeError(it))
+                        }
+                        if (!reply.has("cmd")) reply.put("cmd", command)
+                        reply.put("id", request.optLong("id", -1L))
+                        writeControl(out, reply.toString())
                     }
-                    if (!reply.has("cmd")) reply.put("cmd", command)
-                    reply.put("id", request.optLong("id", -1L))
-                    writeControl(out, reply.toString())
                     if (command == "quit") break
                 }
             }
@@ -67,8 +72,8 @@ object VscreenServerMain {
         return when (request.optString("cmd")) {
             "create" -> {
                 val result = VscreenEngine.create(
-                    width = request.optInt("width", 720),
-                    height = request.optInt("height", 1280),
+                    width = request.optInt("width", 1080),
+                    height = request.optInt("height", 1920),
                     dpi = request.optInt("dpi", 320),
                     mirror = request.optBoolean("mirror", false),
                     fps = request.optInt("fps", VscreenDefaults.DEFAULT_FPS),

@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.ai.tools.local
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -31,7 +32,7 @@ fun virtualScreenTool(context: Context): Tool = Tool(
     needsApproval = { true },
     description = """
         Drive a virtual display (VirtualDisplay) on the device. Requires root.
-        action=start creates a 720x1280 (default) virtual screen in a separate app_process;
+        action=start creates a 1080x1920 (default) virtual screen in a separate app_process;
         action=screenshot captures the current frame and returns it as an image;
         action=launch sends an installed app onto that display (pass package, optionally activity),
         which is how you actually put content on it;
@@ -39,7 +40,7 @@ fun virtualScreenTool(context: Context): Tool = Tool(
         action=stop tears it down.
         This is an EXTRA display, not a mirror of the user's screen (unless started with mirror=true).
         action=tap and action=swipe inject touch into the virtual display — coordinates are in
-        virtual-screen pixels (720x1280 by default), origin at the top-left. Call action=screenshot
+        virtual-screen pixels (1080x1920 by default), origin at the top-left. Call action=screenshot
         first to see the current layout and pick coordinates.
         If a screenshot comes back almost entirely black, the display may simply not have finished
         rendering yet — wait a second and take another screenshot before concluding the app crashed
@@ -98,11 +99,11 @@ fun virtualScreenTool(context: Context): Tool = Tool(
                 })
                 put("width", buildJsonObject {
                     put("type", "integer")
-                    put("description", "Virtual screen width in pixels. Default 720. Only used by start.")
+                    put("description", "Virtual screen width in pixels. Default 1080. Only used by start.")
                 })
                 put("height", buildJsonObject {
                     put("type", "integer")
-                    put("description", "Virtual screen height in pixels. Default 1280. Only used by start.")
+                    put("description", "Virtual screen height in pixels. Default 1920. Only used by start.")
                 })
                 put("mirror", buildJsonObject {
                     put("type", "boolean")
@@ -113,212 +114,227 @@ fun virtualScreenTool(context: Context): Tool = Tool(
                 })
                 put("fps", buildJsonObject {
                     put("type", "integer")
-                    put("description", "Stream frame rate, 1..60. Default 15. Higher is smoother but uses more CPU.")
+                    put("description", "Stream frame rate, 1..60. Default 30. Higher is smoother but uses more CPU.")
                 })
                 put("quality", buildJsonObject {
                     put("type", "integer")
-                    put("description", "JPEG bitrate/quality, 10..100. Default 80. Higher is clearer and larger.")
+                    put("description", "H.264 bitrate/quality, 10..100. Default 80. Higher is clearer and larger.")
                 })
             },
             required = listOf("action")
         )
     },
     execute = { input ->
-        val action = input.jsonObject["action"]?.jsonPrimitive?.contentOrNull.orEmpty()
-        val width = input.jsonObject["width"]?.jsonPrimitive?.intOrNull ?: 720
-        val height = input.jsonObject["height"]?.jsonPrimitive?.intOrNull ?: 1280
-        val mirror = input.jsonObject["mirror"]?.jsonPrimitive?.booleanOrNull ?: false
-        val fps = input.jsonObject["fps"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 60) ?: 15
-        val quality = input.jsonObject["quality"]?.jsonPrimitive?.intOrNull?.coerceIn(10, 100) ?: 80
-        val packageName = input.jsonObject["package"]?.jsonPrimitive?.contentOrNull
-        val activity = input.jsonObject["activity"]?.jsonPrimitive?.contentOrNull
-
-        when (action) {
-            "start" -> {
-                val ok = VirtualScreenManager.start(
-                    context = context,
-                    width = width,
-                    height = height,
-                    mirror = mirror,
-                    fps = fps,
-                    quality = quality,
-                )
-                val now = VirtualScreenManager.state.value
-                listOf(
-                    UIMessagePart.Text(
-                        buildJsonObject {
-                            put("ok", ok)
-                            put("running", now.running)
-                            put("display_id", now.displayId)
-                            put("port", now.port)
-                            put("width", now.width)
-                            put("height", now.height)
-                            put("mirror", now.mirror)
-                            put("fps", now.fps)
-                            put("quality", now.quality)
-                            now.error?.let { put("error", it) }
-                            if (ok) {
-                                put(
-                                    "hint",
-                                    "虚拟屏已就绪。用 action=launch 传 package 把应用投上去，" +
-                                        "或者用 root_shell 执行 `am start --display ${now.displayId} -n <pkg>/<activity>`。"
-                                )
-                            }
-                        }.toString()
-                    )
-                )
-            }
-
-            "launch" -> {
-                if (packageName.isNullOrBlank()) {
-                    return@Tool listOf(
-                        UIMessagePart.Text(
-                            buildJsonObject { put("error", "action=launch 需要 package 参数") }.toString()
-                        )
-                    )
-                }
-                val result = VirtualScreenManager.launchApp(context, packageName, activity)
-                listOf(
-                    UIMessagePart.Text(
-                        buildJsonObject {
-                            put("ok", result.ok)
-                            put("message", result.message)
-                            put("display_id", VirtualScreenManager.state.value.displayId)
-                        }.toString()
-                    )
-                )
-            }
-
-            "screenshot" -> {
-                val bitmap = VirtualScreenManager.screenshot()
-                if (bitmap == null) {
-                    val err = VirtualScreenManager.state.value.error ?: "截图失败"
-                    return@Tool listOf(
-                        UIMessagePart.Text(buildJsonObject { put("error", err) }.toString())
-                    )
-                }
-                val bytes = ByteArrayOutputStream().also {
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)
-                }.toByteArray()
-                bitmap.recycle()
-                val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
-                listOf(
-                    UIMessagePart.Image(url = dataUrl),
-                    UIMessagePart.Text(
-                        buildJsonObject {
-                            put("ok", true)
-                            put("bytes", bytes.size)
-                            put("note", "这是虚拟屏的当前画面")
-                        }.toString()
-                    ),
-                )
-            }
-
-            "tap" -> {
-                val x = input.jsonObject["x"]?.jsonPrimitive?.intOrNull
-                val y = input.jsonObject["y"]?.jsonPrimitive?.intOrNull
-                if (x == null || y == null) {
-                    return@Tool listOf(
-                        UIMessagePart.Text(
-                            buildJsonObject { put("error", "action=tap 需要 x 和 y（虚拟屏像素）") }.toString()
-                        )
-                    )
-                }
-                val ok = VirtualScreenManager.tap(x.toFloat(), y.toFloat())
-                listOf(
-                    UIMessagePart.Text(
-                        buildJsonObject {
-                            put("ok", ok)
-                            put("x", x)
-                            put("y", y)
-                            if (!ok) put("error", VirtualScreenManager.state.value.error ?: "点击失败")
-                        }.toString()
-                    )
-                )
-            }
-
-            "swipe" -> {
-                val x1 = input.jsonObject["x"]?.jsonPrimitive?.intOrNull
-                val y1 = input.jsonObject["y"]?.jsonPrimitive?.intOrNull
-                val x2 = input.jsonObject["x2"]?.jsonPrimitive?.intOrNull
-                val y2 = input.jsonObject["y2"]?.jsonPrimitive?.intOrNull
-                if (x1 == null || y1 == null || x2 == null || y2 == null) {
-                    return@Tool listOf(
-                        UIMessagePart.Text(
-                            buildJsonObject {
-                                put("error", "action=swipe 需要 x / y / x2 / y2（虚拟屏像素）")
-                            }.toString()
-                        )
-                    )
-                }
-                val duration = (input.jsonObject["duration_ms"]?.jsonPrimitive?.intOrNull ?: 250)
-                    .coerceIn(80, 3_000).toLong()
-                val ok = VirtualScreenManager.swipe(
-                    x1.toFloat(),
-                    y1.toFloat(),
-                    x2.toFloat(),
-                    y2.toFloat(),
-                    duration,
-                )
-                listOf(
-                    UIMessagePart.Text(
-                        buildJsonObject {
-                            put("ok", ok)
-                            put("from_x", x1)
-                            put("from_y", y1)
-                            put("to_x", x2)
-                            put("to_y", y2)
-                            put("duration_ms", duration)
-                            if (!ok) put("error", VirtualScreenManager.state.value.error ?: "滑动失败")
-                        }.toString()
-                    )
-                )
-            }
-
-            "diagnose" -> {
-                val diag = VirtualScreenManager.diagnose()
-                listOf(
-                    UIMessagePart.Text(
-                        diag ?: buildJsonObject { put("error", "虚拟屏没在运行") }.toString()
-                    )
-                )
-            }
-
-            "status" -> {
-                // 现取，不要用函数开头那份快照：start 是异步的，模型常常在 start 之后
-                // 立刻 status，拿开头的 state 会报一个「没在运行」的假结果。
-                val now = VirtualScreenManager.state.value
-                listOf(
-                    UIMessagePart.Text(
-                        buildJsonObject {
-                            put("running", now.running)
-                            put("starting", now.starting)
-                            put("display_id", now.displayId)
-                            put("port", now.port)
-                            put("width", now.width)
-                            put("height", now.height)
-                            put("mirror", now.mirror)
-                            now.error?.let { put("error", it) }
-                        }.toString()
-                    )
-                )
-            }
-
-            "stop" -> {
-                VirtualScreenManager.stop(context)
-                listOf(UIMessagePart.Text(buildJsonObject { put("ok", true) }.toString()))
-            }
-
-            else -> listOf(
+        try {
+            virtualScreenExecute(input)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            listOf(
                 UIMessagePart.Text(
                     buildJsonObject {
-                        put(
-                            "error",
-                            "action must be one of: start / screenshot / launch / tap / swipe / status / diagnose / stop"
-                        )
+                        put("error", "virtual_screen 工具异常：${t.javaClass.simpleName}: ${t.message}")
                     }.toString()
                 )
             )
         }
     }
 )
+
+private suspend fun virtualScreenExecute(input: JsonObject): List<UIMessagePart> {
+    val action = input.jsonObject["action"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    val width = input.jsonObject["width"]?.jsonPrimitive?.intOrNull ?: 1080
+    val height = input.jsonObject["height"]?.jsonPrimitive?.intOrNull ?: 1920
+    val mirror = input.jsonObject["mirror"]?.jsonPrimitive?.booleanOrNull ?: false
+    val fps = input.jsonObject["fps"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 60) ?: 30
+    val quality = input.jsonObject["quality"]?.jsonPrimitive?.intOrNull?.coerceIn(10, 100) ?: 80
+    val packageName = input.jsonObject["package"]?.jsonPrimitive?.contentOrNull
+    val activity = input.jsonObject["activity"]?.jsonPrimitive?.contentOrNull
+
+    when (action) {
+        "start" -> {
+            val ok = VirtualScreenManager.start(
+                context = context,
+                width = width,
+                height = height,
+                mirror = mirror,
+                fps = fps,
+                quality = quality,
+            )
+            val now = VirtualScreenManager.state.value
+            listOf(
+                UIMessagePart.Text(
+                    buildJsonObject {
+                        put("ok", ok)
+                        put("running", now.running)
+                        put("display_id", now.displayId)
+                        put("port", now.port)
+                        put("width", now.width)
+                        put("height", now.height)
+                        put("mirror", now.mirror)
+                        put("fps", now.fps)
+                        put("quality", now.quality)
+                        now.error?.let { put("error", it) }
+                        if (ok) {
+                            put(
+                                "hint",
+                                "虚拟屏已就绪。用 action=launch 传 package 把应用投上去，" +
+                                    "或者用 root_shell 执行 `am start --display ${now.displayId} -n <pkg>/<activity>`。"
+                            )
+                        }
+                    }.toString()
+                )
+            )
+        }
+
+        "launch" -> {
+            if (packageName.isNullOrBlank()) {
+                return@Tool listOf(
+                    UIMessagePart.Text(
+                        buildJsonObject { put("error", "action=launch 需要 package 参数") }.toString()
+                    )
+                )
+            }
+            val result = VirtualScreenManager.launchApp(context, packageName, activity)
+            listOf(
+                UIMessagePart.Text(
+                    buildJsonObject {
+                        put("ok", result.ok)
+                        put("message", result.message)
+                        put("display_id", VirtualScreenManager.state.value.displayId)
+                    }.toString()
+                )
+            )
+        }
+
+        "screenshot" -> {
+            val bitmap = VirtualScreenManager.screenshot()
+            if (bitmap == null) {
+                val err = VirtualScreenManager.state.value.error ?: "截图失败"
+                return@Tool listOf(
+                    UIMessagePart.Text(buildJsonObject { put("error", err) }.toString())
+                )
+            }
+            val bytes = ByteArrayOutputStream().also {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)
+            }.toByteArray()
+            bitmap.recycle()
+            val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            listOf(
+                UIMessagePart.Image(url = dataUrl),
+                UIMessagePart.Text(
+                    buildJsonObject {
+                        put("ok", true)
+                        put("bytes", bytes.size)
+                        put("note", "这是虚拟屏的当前画面")
+                    }.toString()
+                ),
+            )
+        }
+
+        "tap" -> {
+            val x = input.jsonObject["x"]?.jsonPrimitive?.intOrNull
+            val y = input.jsonObject["y"]?.jsonPrimitive?.intOrNull
+            if (x == null || y == null) {
+                return@Tool listOf(
+                    UIMessagePart.Text(
+                        buildJsonObject { put("error", "action=tap 需要 x 和 y（虚拟屏像素）") }.toString()
+                    )
+                )
+            }
+            val ok = VirtualScreenManager.tap(x.toFloat(), y.toFloat())
+            listOf(
+                UIMessagePart.Text(
+                    buildJsonObject {
+                        put("ok", ok)
+                        put("x", x)
+                        put("y", y)
+                        if (!ok) put("error", VirtualScreenManager.state.value.error ?: "点击失败")
+                    }.toString()
+                )
+            )
+        }
+
+        "swipe" -> {
+            val x1 = input.jsonObject["x"]?.jsonPrimitive?.intOrNull
+            val y1 = input.jsonObject["y"]?.jsonPrimitive?.intOrNull
+            val x2 = input.jsonObject["x2"]?.jsonPrimitive?.intOrNull
+            val y2 = input.jsonObject["y2"]?.jsonPrimitive?.intOrNull
+            if (x1 == null || y1 == null || x2 == null || y2 == null) {
+                return@Tool listOf(
+                    UIMessagePart.Text(
+                        buildJsonObject {
+                            put("error", "action=swipe 需要 x / y / x2 / y2（虚拟屏像素）")
+                        }.toString()
+                    )
+                )
+            }
+            val duration = (input.jsonObject["duration_ms"]?.jsonPrimitive?.intOrNull ?: 250)
+                .coerceIn(80, 3_000).toLong()
+            val ok = VirtualScreenManager.swipe(
+                x1.toFloat(),
+                y1.toFloat(),
+                x2.toFloat(),
+                y2.toFloat(),
+                duration,
+            )
+            listOf(
+                UIMessagePart.Text(
+                    buildJsonObject {
+                        put("ok", ok)
+                        put("from_x", x1)
+                        put("from_y", y1)
+                        put("to_x", x2)
+                        put("to_y", y2)
+                        put("duration_ms", duration)
+                        if (!ok) put("error", VirtualScreenManager.state.value.error ?: "滑动失败")
+                    }.toString()
+                )
+            )
+        }
+
+        "diagnose" -> {
+            val diag = VirtualScreenManager.diagnose()
+            listOf(
+                UIMessagePart.Text(
+                    diag ?: buildJsonObject { put("error", "虚拟屏没在运行") }.toString()
+                )
+            )
+        }
+
+        "status" -> {
+            // 现取，不要用函数开头那份快照：start 是异步的，模型常常在 start 之后
+            // 立刻 status，拿开头的 state 会报一个「没在运行」的假结果。
+            val now = VirtualScreenManager.state.value
+            listOf(
+                UIMessagePart.Text(
+                    buildJsonObject {
+                        put("running", now.running)
+                        put("starting", now.starting)
+                        put("display_id", now.displayId)
+                        put("port", now.port)
+                        put("width", now.width)
+                        put("height", now.height)
+                        put("mirror", now.mirror)
+                        now.error?.let { put("error", it) }
+                    }.toString()
+                )
+            )
+        }
+
+        "stop" -> {
+            VirtualScreenManager.stop(context)
+            listOf(UIMessagePart.Text(buildJsonObject { put("ok", true) }.toString()))
+        }
+
+        else -> listOf(
+            UIMessagePart.Text(
+                buildJsonObject {
+                    put(
+                        "error",
+                        "action must be one of: start / screenshot / launch / tap / swipe / status / diagnose / stop"
+                    )
+                }.toString()
+            )
+        )
+    }
+}

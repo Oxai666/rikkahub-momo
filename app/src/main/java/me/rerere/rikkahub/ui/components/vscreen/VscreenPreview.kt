@@ -11,10 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,17 +21,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import kotlinx.coroutines.channels.Channel
 import me.rerere.rikkahub.data.vscreen.VirtualScreenManager
 import me.rerere.rikkahub.data.vscreen.VscreenVideoRenderer
-
-private data class TouchCommand(val action: Int, val x: Float, val y: Float)
 
 /**
  * 虚拟屏的实时画面：H.264 硬解直接画到 TextureView（圆角裁剪），可选触摸注入。
  *
  * 预览页、全屏窗口页、悬浮小船共用这一个组件。每个实例各自一个解码器，帧源都来自
  * [VirtualScreenManager.addFrameListener]。
+ *
+ * 触摸直接走 [VirtualScreenManager.sendTouchNoWait]：单线程队列写管道、不等 helper 回包，
+ * 拖动跟手；之前走 Channel + LaunchedEffect + withContext 每个事件切线程且 down/up 等回包，
+ * 手指抬起来才把 move 队列放完，所以滑完才动。
  */
 @Composable
 fun VscreenPreview(
@@ -49,21 +47,6 @@ fun VscreenPreview(
     val currentOnError = rememberUpdatedState(onError)
     val density = LocalDensity.current
     val radiusPx = with(density) { cornerRadius.toPx() }
-    // 触摸事件先进队列，再由单协程顺序发给引擎：pointerInput 的限制挂起作用域里不能直接调挂起函数
-    val touchChannel = remember(state.displayId) { Channel<TouchCommand>(Channel.UNLIMITED) }
-    LaunchedEffect(state.displayId, state.running) {
-        if (!state.running) return@LaunchedEffect
-        for (command in touchChannel) {
-            when (command.action) {
-                0 -> VirtualScreenManager.touchDown(command.x, command.y)
-                1 -> VirtualScreenManager.touchUp(command.x, command.y)
-                else -> VirtualScreenManager.touchMove(command.x, command.y)
-            }
-        }
-    }
-    DisposableEffect(state.displayId) {
-        onDispose { touchChannel.close() }
-    }
 
     Box(modifier = modifier) {
         if (state.running && state.width > 0 && state.height > 0 && state.displayId >= 0) {
@@ -140,7 +123,7 @@ fun VscreenPreview(
                                     }
                                     val start = map(down.position)
                                     var lastPosition = down.position
-                                    touchChannel.trySend(TouchCommand(0, start.first, start.second))
+                                    VirtualScreenManager.sendTouchNoWait(0, start.first, start.second)
                                     down.consume()
                                     var active = true
                                     try {
@@ -149,21 +132,21 @@ fun VscreenPreview(
                                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                             val mapped = map(change.position)
                                             if (!change.pressed) {
-                                                touchChannel.trySend(TouchCommand(1, mapped.first, mapped.second))
+                                                VirtualScreenManager.sendTouchNoWait(1, mapped.first, mapped.second)
                                                 active = false
                                                 change.consume()
                                                 break
                                             }
                                             if (change.position != lastPosition) {
                                                 lastPosition = change.position
-                                                touchChannel.trySend(TouchCommand(2, mapped.first, mapped.second))
+                                                VirtualScreenManager.sendTouchNoWait(2, mapped.first, mapped.second)
                                             }
                                             change.consume()
                                         }
                                     } finally {
                                         if (active) {
                                             val end = map(lastPosition)
-                                            touchChannel.trySend(TouchCommand(1, end.first, end.second))
+                                            VirtualScreenManager.sendTouchNoWait(1, end.first, end.second)
                                         }
                                     }
                                 }

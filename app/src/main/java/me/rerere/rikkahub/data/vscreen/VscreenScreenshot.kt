@@ -4,96 +4,53 @@ import android.graphics.Bitmap
 import android.graphics.ImageFormat
 import android.media.Image
 import android.media.ImageReader
-import android.media.MediaCodec
-import android.media.MediaFormat
-import java.nio.ByteBuffer
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
 
 /**
  * AI 的 `virtual_screen` 截图：再开一路 H.264 解码器，把帧解到 YUV ImageReader 上再转 Bitmap。
  *
- * 这样不用 root 也能截到虚拟屏（不需要 SurfaceControl/DisplayManagerGlobal 的隐藏 API），
- * 且和预览流共用同一路编码帧；截图开始时由 [VirtualScreenManager] 先请求一个关键帧。
+ * 关键点：
+ *  - ImageReader 的监听器挂在自己的 HandlerThread 上（之前直接在 Dispatchers.IO 线程
+ *    new ImageReader 没 Looper，AI 调 screenshot 会直接崩掉整个 App）；
+ *  - 监听器只保留最新一帧 Image，旧帧立刻关掉，不会因为没人取图把解码器/队列堵死；
+ *  - 解码复用 [VscreenVideoRenderer]（保序队列不丢 P 帧），解出来的图不会花。
  */
 internal class VscreenScreenshotSession(
     private val width: Int,
     private val height: Int,
 ) {
     private val lock = Any()
-    private val reader = ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, 2)
-    private var codec: MediaCodec? = null
-    private var started = false
-    private var sps: ByteArray? = null
-    private var pps: ByteArray? = null
+    private var latest: Image? = null
 
-    @Volatile
-    private var closed = false
+    private val thread = HandlerThread("vscreen-screenshot").apply { start() }
+    private val handler = Handler(thread.looper)
+    private val reader = ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, 3)
+    private val renderer = VscreenVideoRenderer(width, height)
 
-    private var drainThread: Thread? = null
+    init {
+        reader.setOnImageAvailableListener({ ir ->
+            val image = runCatching { ir.acquireLatestImage() }.getOrNull()
+            if (image != null) {
+                synchronized(lock) {
+                    runCatching { latest?.close() }
+                    latest = image
+                }
+            }
+        }, handler)
+        renderer.attachSurface(reader.surface)
+    }
 
     fun submit(data: ByteArray, isConfig: Boolean) {
-        synchronized(lock) {
-            if (closed || data.isEmpty()) return
-            if (isConfig) {
-                val (newSps, newPps) = H264Utils.splitConfig(data)
-                if (newSps != null) sps = newSps
-                if (newPps != null) pps = newPps
-                tryStartLocked()
-                return
-            }
-            val decoder = codec
-            if (!started || decoder == null) return
-            try {
-                val inIndex = decoder.dequeueInputBuffer(0L)
-                if (inIndex < 0) return
-                val buffer = decoder.getInputBuffer(inIndex) ?: return
-                if (buffer.capacity() < data.size) return
-                buffer.clear()
-                buffer.put(data)
-                decoder.queueInputBuffer(inIndex, 0, data.size, System.nanoTime() / 1000, 0)
-            } catch (_: Throwable) {
-                // 忽略单帧失败
-            }
-        }
+        renderer.submit(data, isConfig)
     }
 
-    private fun tryStartLocked() {
-        if (started || closed) return
-        val sps = sps ?: return
-        val pps = pps ?: return
-        try {
-            val format = MediaFormat.createVideoFormat(MIME, width, height).apply {
-                setByteBuffer("csd-0", ByteBuffer.wrap(sps))
-                setByteBuffer("csd-1", ByteBuffer.wrap(pps))
-            }
-            val decoder = MediaCodec.createDecoderByType(MIME)
-            decoder.configure(format, reader.surface, null, 0)
-            decoder.start()
-            codec = decoder
-            started = true
-            val thread = Thread({
-                val info = MediaCodec.BufferInfo()
-                while (!closed) {
-                    try {
-                        val outIndex = decoder.dequeueOutputBuffer(info, 10_000L)
-                        if (outIndex >= 0) decoder.releaseOutputBuffer(outIndex, true)
-                    } catch (_: Throwable) {
-                        break
-                    }
-                }
-            }, "vscreen-screenshot-drain")
-            thread.isDaemon = true
-            thread.start()
-            drainThread = thread
-        } catch (_: Throwable) {
-            // 解码器起不来：awaitBitmap 会超时返回 null
-        }
-    }
-
-    /** 阻塞等到一帧（或超时）；返回前会把这一帧从 ImageReader 里取走。 */
+    /** 阻塞等到一帧（或超时）；返回的 Bitmap 由调用方负责 recycle。 */
     fun awaitBitmap(timeoutMs: Long): Bitmap? {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline && !closed) {
-            val image = runCatching { reader.acquireLatestImage() }.getOrNull()
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val image = synchronized(lock) { latest?.also { latest = null } }
             if (image != null) {
                 try {
                     return yuv420ToBitmap(image, width, height)
@@ -109,19 +66,14 @@ internal class VscreenScreenshotSession(
     }
 
     fun close() {
-        closed = true
+        renderer.release()
+        runCatching { reader.setOnImageAvailableListener(null, null) }
+        runCatching { reader.close() }
         synchronized(lock) {
-            val decoder = codec
-            codec = null
-            started = false
-            drainThread?.let { runCatching { it.join(400) } }
-            drainThread = null
-            if (decoder != null) {
-                runCatching { decoder.stop() }
-                runCatching { decoder.release() }
-            }
-            runCatching { reader.close() }
+            runCatching { latest?.close() }
+            latest = null
         }
+        runCatching { thread.quitSafely() }
     }
 
     private fun yuv420ToBitmap(image: Image, width: Int, height: Int): Bitmap {
@@ -151,9 +103,5 @@ internal class VscreenScreenshotSession(
             }
         }
         return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
-    }
-
-    private companion object {
-        const val MIME = "video/avc"
     }
 }
