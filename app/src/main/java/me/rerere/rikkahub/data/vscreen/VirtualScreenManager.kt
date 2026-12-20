@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import me.rerere.rikkahub.data.log.ToolLog
 import me.rerere.rikkahub.data.root.RootShell
 import me.rerere.rikkahub.shizuku.ShizukuManager
 import me.rerere.rikkahub.shizuku.ShizukuStatus
@@ -115,7 +114,6 @@ object VirtualScreenManager {
         val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (backend == null) editor.remove(KEY_BACKEND) else editor.putString(KEY_BACKEND, backend.name)
         editor.apply()
-        ToolLog.i(TAG, "preferred backend -> ${backend?.name ?: "AUTO"}")
     }
 
     private fun persist(context: Context, state: State, dpi: Int) {
@@ -194,7 +192,6 @@ object VirtualScreenManager {
         val current = _state.value
         if (!current.running) return
         Log.w(TAG, "virtual screen lost: $reason")
-        ToolLog.w(TAG, "virtual screen lost: $reason")
         val oldTransport = transport
         transport = null
         activeBackend = null
@@ -257,12 +254,6 @@ object VirtualScreenManager {
                 if (isEmpty()) add(VscreenBackend.SHIZUKU)
             }
         }
-        ToolLog.i(
-            TAG,
-            "start request ${width}x$height@${fps}fps q=$quality mirror=$mirror " +
-                "selected=${selected?.name ?: "AUTO"} order=${order.joinToString { it.name }} " +
-                "shizukuReady=$shizukuReady rootReady=$rootReady",
-        )
 
         val errors = mutableListOf<String>()
         for (candidateBackend in order) {
@@ -280,7 +271,6 @@ object VirtualScreenManager {
             if (outcome == null || outcome.displayId <= 0) {
                 val reason = candidate.lastError() ?: "创建虚拟屏失败"
                 errors += "${backendLabel(candidateBackend)}：$reason"
-                ToolLog.w(TAG, "backend=${candidateBackend.name} create failed: $reason")
                 runCatching { candidate.close() }
                 continue
             }
@@ -308,13 +298,11 @@ object VirtualScreenManager {
                 "${outcome.width}x${outcome.height} trusted=${outcome.trusted} " +
                 "codec=${outcome.codec} note=${outcome.note}"
             Log.i(TAG, line)
-            ToolLog.i(TAG, line)
             return@withContext true
         }
         val message = errors.joinToString("；").ifBlank {
             if (selected != null) "${backendLabel(selected)} 不可用（未就绪）" else "没有可用的 Shizuku 或 root"
         }
-        ToolLog.w(TAG, "start failed: $message")
         _state.value = State(error = message)
         false
     }
@@ -333,7 +321,6 @@ object VirtualScreenManager {
     }
 
     suspend fun stop(context: Context? = null) = withContext(Dispatchers.IO) {
-        ToolLog.i(TAG, "stop requested")
         runCatching {
             withContext(Dispatchers.Main.immediate) { VirtualScreenOverlay.hide() }
         }
@@ -463,7 +450,6 @@ object VirtualScreenManager {
     suspend fun tap(x: Float, y: Float): Boolean {
         val down = touchDown(x, y)
         if (!down) {
-            ToolLog.w(TAG, "tap failed at $x,$y")
             _state.value = _state.value.copy(error = "点击注入失败")
             return false
         }
@@ -481,7 +467,6 @@ object VirtualScreenManager {
         val steps = 12
         val stepDelay = (durationMs / steps).coerceAtLeast(8L)
         if (!touchDown(x1, y1)) {
-            ToolLog.w(TAG, "swipe failed at $x1,$y1")
             _state.value = _state.value.copy(error = "滑动注入失败")
             return false
         }
@@ -508,7 +493,6 @@ object VirtualScreenManager {
         val currentTransport = transport ?: return@withContext LaunchResult(false, "虚拟屏通道已断开")
         val pkg = packageName.trim()
         val error = currentTransport.launchApp(current.displayId, pkg)
-        ToolLog.i(TAG, "launch pkg=$pkg activity=$activity -> ${error ?: "ok"}")
         if (error == null) {
             persistLaunch(context, pkg, activity)
             LaunchResult(true, pkg)
@@ -531,9 +515,7 @@ object VirtualScreenManager {
             return@withContext null
         }
         if (current.width <= 0 || current.height <= 0) return@withContext null
-        ToolLog.i(TAG, "screenshot begin display=${current.displayId} ${current.width}x${current.height}")
         val session = runCatching { VscreenScreenshotSession(current.width, current.height) }.getOrElse { t ->
-            ToolLog.e(TAG, "screenshot session init failed", t)
             _state.value = _state.value.copy(error = "截图初始化失败：${t.message ?: t.javaClass.simpleName}")
             return@withContext null
         }
@@ -541,21 +523,12 @@ object VirtualScreenManager {
         try {
             addFrameListener(listener)
             transport?.let { t -> runCatching { t.requestSyncFrame(current.displayId) } }
-            val startedAt = android.os.SystemClock.uptimeMillis()
             val bitmap = session.awaitBitmap(2500)
             if (bitmap == null) {
-                ToolLog.w(TAG, "screenshot timeout (no frame within 2500ms)")
                 _state.value = _state.value.copy(error = "截图超时（等不到关键帧）")
-            } else {
-                ToolLog.i(
-                    TAG,
-                    "screenshot ok ${bitmap.width}x${bitmap.height} " +
-                        "took=${android.os.SystemClock.uptimeMillis() - startedAt}ms",
-                )
             }
             bitmap
         } catch (t: Throwable) {
-            ToolLog.e(TAG, "screenshot failed", t)
             _state.value = _state.value.copy(error = "截图失败：${t.message ?: t.javaClass.simpleName}")
             null
         } finally {

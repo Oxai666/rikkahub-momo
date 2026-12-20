@@ -1540,14 +1540,6 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_virtual_screen_backend_shizuku">Shizuku（免 root）</string>
   <string name="setting_virtual_screen_backend_root">Root（su）</string>
   <string name="setting_virtual_screen_backend_hint">选哪个就走哪条通道：Shizuku 需要服务运行并已授权；Root 需要 su 可用。修改后下次启动生效。</string>
-  <string name="setting_page_tool_logs">工具日志</string>
-  <string name="setting_page_tool_logs_desc">虚拟屏与 AI 工具调用记录、崩溃堆栈（闪退后也能看）</string>
-  <string name="tool_log_page_title">工具日志</string>
-  <string name="tool_log_page_empty">暂无日志</string>
-  <string name="tool_log_page_clear">清空</string>
-  <string name="tool_log_page_copy">复制全部</string>
-  <string name="tool_log_page_crash_title">上次崩溃堆栈</string>
-  <string name="tool_log_page_crash_clear">清除崩溃记录</string>
   <string name="setting_page_virtual_screen">虚拟屏幕</string>
   <string name="setting_page_virtual_screen_desc">开一块额外的虚拟显示器，并能从里面截图。</string>
 <string name="setting_page_root">Root</string>

@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Group
@@ -352,12 +351,6 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                         subtitle = stringResource(R.string.setting_page_sub_agents_desc),
                         icon = { SettingGroupIcon(Icons.Rounded.Hub) },
                         onClick = { navController.navigate(Screen.SettingSubAgents) },
-                    )
-                    SettingGroupItem(
-                        title = stringResource(R.string.setting_page_tool_logs),
-                        subtitle = stringResource(R.string.setting_page_tool_logs_desc),
-                        icon = { SettingGroupIcon(Icons.Rounded.Description) },
-                        onClick = { navController.navigate(Screen.ToolLog) },
                     )
                     SettingGroupItem(
                         title = stringResource(R.string.setting_page_tool_approvals),

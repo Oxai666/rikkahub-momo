@@ -14,7 +14,6 @@ import kotlinx.serialization.json.put
 import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.rikkahub.data.log.ToolLog
 import me.rerere.rikkahub.data.vscreen.VirtualScreenManager
 import java.io.ByteArrayOutputStream
 
@@ -126,17 +125,10 @@ fun virtualScreenTool(context: Context): Tool = Tool(
         )
     },
     execute = { input ->
-        ToolLog.i("virtual_screen", "call ${input.toString().take(400)}")
         try {
-            val result = virtualScreenExecute(context, input)
-            val summary = result.filterIsInstance<UIMessagePart.Text>()
-                .joinToString(" ") { it.text }
-                .take(300)
-            ToolLog.i("virtual_screen", "result parts=${result.size}: $summary")
-            result
+            virtualScreenExecute(context, input)
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
-            ToolLog.e("virtual_screen", "tool threw", t)
             listOf(
                 UIMessagePart.Text(
                     buildJsonObject {
