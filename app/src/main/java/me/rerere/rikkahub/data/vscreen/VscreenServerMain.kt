@@ -47,6 +47,7 @@ object VscreenServerMain {
                         JSONObject().put("ok", false).put("error", it.message ?: it.javaClass.simpleName)
                     }
                     if (!reply.has("cmd")) reply.put("cmd", command)
+                    reply.put("id", request.optLong("id", -1L))
                     writeControl(out, reply.toString())
                     if (command == "quit") break
                 }

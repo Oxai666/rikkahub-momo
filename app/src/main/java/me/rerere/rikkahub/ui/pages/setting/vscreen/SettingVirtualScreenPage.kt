@@ -1,7 +1,5 @@
 package me.rerere.rikkahub.ui.pages.setting.vscreen
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,39 +40,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.SmartPhone01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.vscreen.VirtualScreenManager
 import me.rerere.rikkahub.data.vscreen.VirtualScreenOverlay
+import me.rerere.rikkahub.data.vscreen.VscreenBackend
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.AccessTone
 import me.rerere.rikkahub.ui.components.ui.InfoChip
 import me.rerere.rikkahub.ui.components.ui.StatusPill
 import me.rerere.rikkahub.ui.components.ui.tint
+import me.rerere.rikkahub.ui.components.vscreen.VscreenPreview
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 
 /**
  * 虚拟屏幕控制台。
  *
- * 视觉主体是**屏幕本身**：画面放在带状态色渐变的舞台框里（运行=绿、未运行=红），
- * 左上 LIVE 标、右下分辨率；下面是状态胶囊 + 参数芯片，再往下参数卡 / 操作卡分开。
+ * 视觉主体是**屏幕本身**：H.264 硬件流直出到 TextureView 的实时画面，放在状态色渐变
+ * 舞台框里（运行=绿、未运行=红）；下面是状态胶囊 + 数据芯片，再往下参数卡 / 操作卡分开。
  */
 @Composable
 fun SettingVirtualScreenPage() {
@@ -85,10 +78,9 @@ fun SettingVirtualScreenPage() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var busy by remember { mutableStateOf(false) }
-    var frame by remember { mutableStateOf<Bitmap?>(null) }
     var widthText by rememberSaveable { mutableStateOf("720") }
     var heightText by rememberSaveable { mutableStateOf("1280") }
-    var fpsText by rememberSaveable { mutableStateOf("15") }
+    var fpsText by rememberSaveable { mutableStateOf("30") }
     var qualityText by rememberSaveable { mutableStateOf("80") }
     var mirror by rememberSaveable { mutableStateOf(false) }
     var packageInput by rememberSaveable { mutableStateOf("") }
@@ -99,22 +91,6 @@ fun SettingVirtualScreenPage() {
     LaunchedEffect(Unit) {
         if (!VirtualScreenManager.state.value.running) {
             VirtualScreenManager.restore(context)
-        }
-    }
-
-    // 设置页也拉实时流：这样「看到画面」不用再点一次截图
-    LaunchedEffect(state.running, state.port) {
-        if (!state.running) {
-            frame = null
-            return@LaunchedEffect
-        }
-        while (isActive) {
-            runCatching {
-                VirtualScreenManager.stream { bitmap ->
-                    withContext(Dispatchers.Main) { frame = bitmap }
-                }
-            }
-            delay(1_000)
         }
     }
 
@@ -149,8 +125,8 @@ fun SettingVirtualScreenPage() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // ── ① 舞台：渐变框 + 画面 ────────────────────────────────
-            ScreenStage(frame = frame, state = state, tone = tone, statusLabel = statusLabel)
+            // ── ① 舞台：渐变框 + 硬解实时画面 ────────────────────────
+            ScreenStage(state = state, tone = tone, statusLabel = statusLabel)
 
             // ── ② 状态胶囊 + 数据芯片 ─────────────────────────────────
             Row(
@@ -160,8 +136,16 @@ fun SettingVirtualScreenPage() {
             ) {
                 StatusPill(text = statusLabel, tone = tone)
                 if (state.running) {
+                    InfoChip(
+                        "后端",
+                        when (state.backend) {
+                            VscreenBackend.SHIZUKU -> "Shizuku"
+                            VscreenBackend.ROOT -> "root"
+                            null -> "—"
+                        },
+                        Modifier.weight(1f),
+                    )
                     InfoChip("display", state.displayId.toString(), Modifier.weight(1f))
-                    InfoChip("端口", state.port.toString(), Modifier.weight(1f))
                     InfoChip("尺寸", "${state.width}×${state.height}", Modifier.weight(1f))
                 }
             }
@@ -257,7 +241,7 @@ fun SettingVirtualScreenPage() {
                                     width = widthText.toIntOrNull()?.coerceIn(240, 2160) ?: 720,
                                     height = heightText.toIntOrNull()?.coerceIn(240, 2160) ?: 1280,
                                     mirror = mirror,
-                                    fps = fpsText.toIntOrNull()?.coerceIn(1, 60) ?: 15,
+                                    fps = fpsText.toIntOrNull()?.coerceIn(1, 60) ?: 30,
                                     quality = qualityText.toIntOrNull()?.coerceIn(10, 100) ?: 80,
                                 )
                                 busy = false
@@ -308,7 +292,11 @@ fun SettingVirtualScreenPage() {
                                 } else {
                                     VirtualScreenOverlay.show(context)
                                     overlayShowing = VirtualScreenOverlay.isShowing()
-                                    overlayHint = if (overlayShowing) "悬浮窗已打开：点顶部白条可拖动/关闭" else "打开失败"
+                                    overlayHint = if (overlayShowing) {
+                                        "悬浮小船：拖顶部移动 · 右下角缩放 · 点把手折叠 · ✕ 只关悬浮窗"
+                                    } else {
+                                        "打开失败"
+                                    }
                                 }
                             },
                             modifier = Modifier
@@ -388,10 +376,9 @@ fun SettingVirtualScreenPage() {
     }
 }
 
-/** 画面舞台：状态色渐变外框 + 黑底舞台 + 左上 LIVE 标 / 右下分辨率。 */
+/** 画面舞台：状态色渐变外框 + 黑底舞台 + 硬解实时画面 + LIVE 标 / 分辨率。 */
 @Composable
 private fun ScreenStage(
-    frame: Bitmap?,
     state: VirtualScreenManager.State,
     tone: AccessTone,
     statusLabel: String,
@@ -425,15 +412,14 @@ private fun ScreenStage(
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            val bitmap = frame
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
+            if (state.running) {
+                VscreenPreview(
+                    state = state,
                     modifier = Modifier.fillMaxSize(),
+                    cornerRadius = 24.dp,
+                    interactive = true,
                 )
-            } else if (!state.running) {
+            } else {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -450,15 +436,8 @@ private fun ScreenStage(
                         color = Color.White.copy(alpha = 0.5f),
                     )
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.setting_virtual_screen_no_preview),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.5f),
-                )
             }
 
-            // 左上角：运行中点亮的 LIVE 标
             if (state.running) {
                 Row(
                     modifier = Modifier
@@ -478,14 +457,12 @@ private fun ScreenStage(
                     Text(
                         text = "LIVE",
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
                         color = Color.White,
                     )
                 }
                 Text(
                     text = "display ${state.displayId} · ${state.width}×${state.height}",
                     style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
                     color = Color.White.copy(alpha = 0.75f),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -495,7 +472,6 @@ private fun ScreenStage(
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             } else {
-                // 未运行时也要一眼看出状态：左下角红/琥珀色状态胶囊
                 Box(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                     StatusPill(text = statusLabel, tone = tone)
                 }

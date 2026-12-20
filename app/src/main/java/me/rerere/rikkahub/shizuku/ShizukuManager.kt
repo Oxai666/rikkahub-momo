@@ -230,6 +230,29 @@ object ShizukuManager {
         return parseExecResponse(raw)
     }
 
+    /**
+     * 虚拟屏用：拿到已绑定的 user service，或一句中文错误原因。
+     * 复用 shizuku_exec 的同一条绑定，不会重复 bind。
+     */
+    suspend fun serviceOrError(context: Context): Pair<IShizukuUserService?, String?> {
+        val state = status(context)
+        if (state != ShizukuStatus.READY) {
+            return null to when (state) {
+                ShizukuStatus.NOT_INSTALLED -> "Shizuku 未安装"
+                ShizukuStatus.NOT_RUNNING -> "Shizuku 服务没在运行"
+                ShizukuStatus.PERMISSION_DENIED -> "还没有授予 Shizuku 权限"
+                ShizukuStatus.READY -> ""
+            }
+        }
+        val version = runCatching { Shizuku.getVersion() }.getOrNull()
+            ?: return null to "Shizuku 服务未响应"
+        if (version < 10) return null to "Shizuku 版本过旧（需要 API 10+ 的 bindUserService）"
+        return when (val result = ensureBound(context)) {
+            is BindResult.Connected -> result.service to null
+            is BindResult.Failure -> null to "Shizuku user service 绑定失败（${result.phase}）"
+        }
+    }
+
     private suspend fun ensureBound(context: Context): BindResult {
         bindLock.withLock { service?.let { return BindResult.Connected(it) } }
         val deferred: CompletableDeferred<BindResult>
