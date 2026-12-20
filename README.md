@@ -150,6 +150,8 @@ Kotlin · Jetpack Compose · Material 3 Expressive · Room · Paging · Media3 �
 
 - [RikkaHub](https://github.com/rikkahub/rikkahub) — 架构与上游功能（AGPL-3.0）
 - [FLIT](https://github.com/54xzh/FLIT)、[LastChat](https://github.com/Cocolalilal/LastChat) — 界面语言与思路来源
+- [Kelivo](https://github.com/Chevey339/kelivo) — 定时任务设计与调度参考（周期/自定义星期/一次性、运行记录与编辑页按它的思路重做）
+- [Maple_Code](https://github.com/FengQiuFQ/Maple_Code) — 虚拟屏参考（Shizuku/root 提权建 VirtualDisplay、悬浮窗与触摸注入、截图与权限探测思路）
 - material-color-utilities 移植、HugeIcons Compose
 
 ## 许可证
