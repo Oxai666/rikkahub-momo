@@ -1,10 +1,6 @@
 package me.rerere.rikkahub.data.vscreen
 
 import android.content.Context
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.data.root.RootPreferences
@@ -12,6 +8,10 @@ import me.rerere.rikkahub.data.root.RootShell
 import me.rerere.rikkahub.shizuku.IShizukuUserService
 import me.rerere.rikkahub.shizuku.ShizukuManager
 import org.json.JSONObject
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /** 建屏成功后的结果（宽高是引擎 16 对齐后的实际尺寸）。 */
 internal data class CreateOutcome(
@@ -161,8 +161,12 @@ internal class ShizukuVscreenTransport(
         withContext(Dispatchers.IO) {
             val api = api() ?: return@withContext "Shizuku 未连接"
             val ok = runCatching { api.vscreenLaunchApp(displayId, packageName) }.getOrDefault(false)
-            if (ok) null else runCatching { JSONObject(api.vscreenDiagnose(displayId)) }.getOrNull()
-                ?.optString("error")?.ifBlank { null } ?: "投送失败"
+            if (ok) {
+                null
+            } else {
+                runCatching { JSONObject(api.vscreenDiagnose(displayId)) }.getOrNull()
+                    ?.optString("error")?.ifBlank { null } ?: "投送失败"
+            }
         }
 
     override suspend fun setStreamEnabled(displayId: Int, enabled: Boolean): Unit = withContext(Dispatchers.IO) {
@@ -261,7 +265,10 @@ internal class RootVscreenTransport(
                     }
                 }
             }
-        }, "vscreen-root-stderr").apply { isDaemon = true; start() }
+        }, "vscreen-root-stderr").apply {
+            isDaemon = true
+            start()
+        }
 
         val thread = Thread({
             try {

@@ -247,7 +247,9 @@ object VscreenEngine {
         val component = resolveLauncherComponent(pkg) ?: return "找不到 $pkg 的启动 Activity"
         val command = "am start --display ${current.displayId} -n ${shellQuote(component)}"
         val result = runCatching { runShell(command, 20_000) }.getOrElse { return "am start 失败：${it.message}" }
-        return if (result.exitCode == 0) null else {
+        return if (result.exitCode == 0) {
+            null
+        } else {
             val reason = result.output.trim().ifBlank { "退出码 ${result.exitCode}" }
             "am start 失败：$reason"
         }
@@ -444,7 +446,10 @@ object VscreenEngine {
             runCatching {
                 process.inputStream.bufferedReader().useLines { lines -> lines.forEach { output.appendLine(it) } }
             }
-        }.apply { isDaemon = true; start() }
+        }.apply {
+            isDaemon = true
+            start()
+        }
         val finished = process.waitFor(timeoutMs.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
         if (!finished) {
             process.destroyForcibly()

@@ -145,7 +145,8 @@ object VirtualScreenManager {
         if (_state.value.starting) return@withContext false
         val app = context.applicationContext
         appContext = app
-        _state.value = State(starting = true, width = width, height = height, mirror = mirror, fps = fps, quality = quality)
+        _state.value =
+            State(starting = true, width = width, height = height, mirror = mirror, fps = fps, quality = quality)
 
         val bitrateKbps = ((quality / 100f) * 8000f).toInt().coerceIn(1500, 10_000)
         val shizukuReady = runCatching { ShizukuManager.status(app) == ShizukuStatus.READY }.getOrDefault(false)
