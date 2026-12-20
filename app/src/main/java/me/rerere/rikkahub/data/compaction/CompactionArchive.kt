@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.data.compaction
 
 import android.content.Context
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
@@ -46,8 +48,15 @@ object CompactionArchive {
         return cleaned.ifBlank { "untitled" }.take(80)
     }
 
-    /** 目录名末尾的 "__<id8>"，剥掉还原成人能看懂的名字。 */
-    private val ID_SUFFIX = Regex("""__[0-9a-zA-Z]{8}$""")
+    /**
+     * 目录名末尾的 id 后缀：新目录用前 12 位（48-bit，碰撞概率可忽略；8 位只有 32-bit）。
+     * 老目录仍是 8 位，读取/查找时同时兼容，写入时优先迁移到 12 位目录。
+     */
+    private val ID_SUFFIX = Regex("""__(?:[0-9a-zA-Z]{12}|[0-9a-zA-Z]{8})$""")
+
+    private fun suffixOf(id: String): String = "__${id.take(12)}"
+
+    private fun legacySuffixOf(id: String): String = "__${id.take(8)}"
 
     private fun stripIdSuffix(dirName: String): String =
         dirName.replace(ID_SUFFIX, "").ifBlank { dirName }
@@ -66,7 +75,7 @@ object CompactionArchive {
         context: Context?,
         assistantName: String,
         assistantId: String,
-    ): File = File(rootDir(context), "${sanitize(assistantName)}__${assistantId.take(8)}")
+    ): File = File(rootDir(context), "${sanitize(assistantName)}${suffixOf(assistantId)}")
 
     fun conversationDir(
         context: Context?,
@@ -76,22 +85,46 @@ object CompactionArchive {
         conversationId: String,
     ): File = File(
         assistantDir(context, assistantName, assistantId),
-        "${sanitize(conversationTitle)}__${conversationId.take(8)}",
+        "${sanitize(conversationTitle)}${suffixOf(conversationId)}",
     )
 
     /** 记录「上一份存档存到哪条消息」，用来算增量。 */
     private const val STATE_FILE = "_state.txt"
 
-    private fun readLastStamp(dir: File): String? {
+    private fun readLastStampMillis(dir: File): Long? {
         val file = File(dir, STATE_FILE)
         if (!file.isFile) return null
-        return runCatching { file.readText(Charsets.UTF_8).trim() }
+        val raw = runCatching { file.readText(Charsets.UTF_8).trim() }
             .getOrNull()
             ?.takeIf { it.isNotBlank() }
+            ?: return null
+        raw.toLongOrNull()?.let { return it }
+        // 老存档存的是 LocalDateTime.toString()，解析回 epoch millis 兼容
+        return runCatching {
+            kotlinx.datetime.LocalDateTime.parse(raw)
+                .toInstant(TimeZone.currentSystemDefault())
+                .toEpochMilliseconds()
+        }.getOrNull()
     }
 
-    private fun writeLastStamp(dir: File, stamp: String) {
-        runCatching { File(dir, STATE_FILE).writeText(stamp, Charsets.UTF_8) }
+    private fun writeLastStampMillis(dir: File, epochMillis: Long) {
+        runCatching { File(dir, STATE_FILE).writeText(epochMillis.toString(), Charsets.UTF_8) }
+    }
+
+    private fun UIMessage.createdAtMillis(): Long =
+        createdAt.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+
+    /** 老 8 位后缀目录只有唯一匹配时才迁移/沿用，避免碰撞时误伤其它会话。 */
+    private fun findLegacyDir(parent: File, legacySuffix: String): File? =
+        parent.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.endsWith(legacySuffix) }
+            .singleOrNull()
+
+    private fun migrateLegacyDir(parent: File, target: File, id: String): File {
+        if (target.exists() || !parent.isDirectory) return target
+        val legacy = findLegacyDir(parent, legacySuffixOf(id)) ?: return target
+        if (runCatching { legacy.renameTo(target) }.getOrDefault(false)) return target
+        return target
     }
 
     /**
@@ -115,15 +148,25 @@ object CompactionArchive {
         now: LocalDateTime = LocalDateTime.now(),
     ): File? {
         if (messages.isEmpty()) return null
-        val dir = conversationDir(context, assistantName, assistantId, conversationTitle, conversationId)
+        val root = rootDir(context)
+        val assistant = migrateLegacyDir(
+            parent = root,
+            target = assistantDir(context, assistantName, assistantId),
+            id = assistantId,
+        )
+        val dir = migrateLegacyDir(
+            parent = assistant,
+            target = conversationDir(context, assistantName, assistantId, conversationTitle, conversationId),
+            id = conversationId,
+        )
         if (!dir.exists() && !dir.mkdirs()) return null
 
-        // 增量：只取上次存档之后的新消息
-        val lastStamp = readLastStamp(dir)
-        val increment = if (lastStamp == null) {
+        // 增量：只取上次存档之后的新消息（按 epoch millis 比较，避免同一秒字符串格式差异）
+        val lastStampMillis = readLastStampMillis(dir)
+        val increment = if (lastStampMillis == null) {
             messages
         } else {
-            messages.filter { it.createdAt.toString() > lastStamp }
+            messages.filter { it.createdAtMillis() > lastStampMillis }
         }
         if (increment.isEmpty()) return null
 
@@ -135,7 +178,7 @@ object CompactionArchive {
         val body = buildMarkdown(assistantName, conversationTitle, increment, now)
         return runCatching {
             file.writeText(body, Charsets.UTF_8)
-            writeLastStamp(dir, messages.last().createdAt.toString())
+            writeLastStampMillis(dir, messages.last().createdAtMillis())
             file
         }.getOrNull()
     }
@@ -156,16 +199,21 @@ object CompactionArchive {
         val base = all
         // 带 conversationId 时，只留目录名以该 id 结尾的那一个（精确到会话）
         if (conversationId != null) {
-            val suffix = "__${conversationId.take(8)}"
+            val exactSuffix = suffixOf(conversationId)
             val target = all.walkTopDown()
-                .firstOrNull { it.isDirectory && it.name.endsWith(suffix) }
+                .firstOrNull { it.isDirectory && it.name.endsWith(exactSuffix) }
+                ?: all.walkTopDown()
+                    .filter { it.isDirectory && it.name.endsWith(legacySuffixOf(conversationId)) }
+                    .toList()
+                    .singleOrNull()
             if (target == null) return emptyList()
             return collectEntries(target)
         }
         if (assistantId != null) {
-            val suffix = "__${assistantId.take(8)}"
+            val exactSuffix = suffixOf(assistantId)
             val target = all.listFiles().orEmpty()
-                .firstOrNull { it.isDirectory && it.name.endsWith(suffix) }
+                .firstOrNull { it.isDirectory && it.name.endsWith(exactSuffix) }
+                ?: findLegacyDir(all, legacySuffixOf(assistantId))
             if (target == null) return emptyList()
             return collectEntries(target)
         }
@@ -242,9 +290,10 @@ object CompactionArchive {
         if (newName.isBlank()) return
         val root = rootDir(context)
         if (!root.exists()) return
-        val suffix = "__${assistantId.take(8)}"
+        val suffix = suffixOf(assistantId)
         val dir = root.listFiles().orEmpty()
             .firstOrNull { it.isDirectory && it.name.endsWith(suffix) }
+            ?: findLegacyDir(root, legacySuffixOf(assistantId))
             ?: return
         renameDir(dir, "${sanitize(newName)}$suffix")
     }
@@ -259,9 +308,13 @@ object CompactionArchive {
         if (newTitle.isBlank()) return
         val root = rootDir(context)
         if (!root.exists()) return
-        val suffix = "__${conversationId.take(8)}"
+        val suffix = suffixOf(conversationId)
         val dir = root.walkTopDown()
             .firstOrNull { it.isDirectory && it.name.endsWith(suffix) }
+            ?: root.walkTopDown()
+                .filter { it.isDirectory && it.name.endsWith(legacySuffixOf(conversationId)) }
+                .toList()
+                .singleOrNull()
             ?: return
         renameDir(dir, "${sanitize(newTitle)}$suffix")
     }
@@ -287,21 +340,34 @@ object CompactionArchive {
     fun deleteByConversationId(context: Context?, conversationId: String) {
         val root = rootDir(context)
         if (!root.exists()) return
-        val suffix = "__${conversationId.take(8)}"
-        root.walkTopDown()
-            .filter { it.isDirectory && it.name.endsWith(suffix) }
+        val exactSuffix = suffixOf(conversationId)
+        val exactDirs = root.walkTopDown()
+            .filter { it.isDirectory && it.name.endsWith(exactSuffix) }
             .toList()
-            .forEach { runCatching { it.deleteRecursively() } }
+            .toMutableList()
+        if (exactDirs.isEmpty()) {
+            val legacyDirs = root.walkTopDown()
+                .filter { it.isDirectory && it.name.endsWith(legacySuffixOf(conversationId)) }
+                .toList()
+            if (legacyDirs.size == 1) exactDirs += legacyDirs
+        }
+        exactDirs.forEach { runCatching { it.deleteRecursively() } }
     }
 
     /** 删除某个助手的全部存档。 */
     fun deleteAssistant(context: Context?, assistantId: String) {
         val root = rootDir(context)
         if (!root.exists()) return
-        val suffix = "__${assistantId.take(8)}"
-        root.listFiles().orEmpty()
-            .filter { it.isDirectory && it.name.endsWith(suffix) }
-            .forEach { runCatching { it.deleteRecursively() } }
+        val exactSuffix = suffixOf(assistantId)
+        val exactDirs = root.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.endsWith(exactSuffix) }
+        if (exactDirs.isNotEmpty()) {
+            exactDirs.forEach { runCatching { it.deleteRecursively() } }
+            return
+        }
+        findLegacyDir(root, legacySuffixOf(assistantId))?.let { dir ->
+            runCatching { dir.deleteRecursively() }
+        }
     }
 
     // ---- Markdown 生成 ----------------------------------------------------

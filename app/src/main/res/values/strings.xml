@@ -2588,4 +2588,8 @@
   <string name="scheduled_task_enabled">Enabled</string>
   <string name="scheduled_task_save">Save</string>
   <string name="scheduled_task_pick_assistant">Choose an assistant</string>
+
+  <string name="notification_channel_scheduled_task">Scheduled tasks</string>
+  <string name="scheduled_task_running_title">Scheduled task running</string>
+  <string name="scheduled_task_running_text">Running scheduled task in the background</string>
 </resources>

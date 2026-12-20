@@ -2590,4 +2590,8 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="scheduled_task_enabled">启用</string>
   <string name="scheduled_task_save">保存</string>
   <string name="scheduled_task_pick_assistant">选择助手</string>
+
+  <string name="notification_channel_scheduled_task">定时任务</string>
+  <string name="scheduled_task_running_title">定时任务运行中</string>
+  <string name="scheduled_task_running_text">正在后台执行定时任务</string>
 </resources>

@@ -3,6 +3,7 @@ package me.rerere.rikkahub.scheduled
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,19 @@ class ScheduledTaskReceiver : BroadcastReceiver(), KoinComponent {
     private val runner: ScheduledTaskRunner by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_FIRE) {
+            val taskId = intent.data?.lastPathSegment
+            val dueAtMs = intent.getLongExtra(EXTRA_DUE_AT, 0L)
+            if (!taskId.isNullOrBlank() && dueAtMs > 0L) {
+                val started = me.rerere.rikkahub.service.ScheduledTaskForegroundService.start(
+                    context = context,
+                    taskId = taskId,
+                    dueAtMs = dueAtMs,
+                )
+                if (started) return
+                Log.w(TAG, "startForegroundService failed, falling back to goAsync for task $taskId")
+            }
+        }
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

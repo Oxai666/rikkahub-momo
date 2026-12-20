@@ -118,6 +118,7 @@ class SettingsStore internal constructor(
         val TRANSLATE_MODEL = stringPreferencesKey("translate_model")
         val ENABLE_SUGGESTION = booleanPreferencesKey("enable_suggestion")
         val ENABLE_WEB_FETCH_TOOLS = booleanPreferencesKey("enable_web_fetch_tools")
+
         // 密钥池：providerId(字符串) → 该提供商的 key 列表 / 路由策略
         // 子代理：命名 profile 列表、默认工作区、前台回执。
         // 这三个此前完全没注册，Settings 里字段在、写进去也在，但杀进程就没了。
@@ -276,13 +277,16 @@ class SettingsStore internal constructor(
      * 解密后的明文），编码时 [sealedJson] 会再加密一遍。
      */
     private suspend fun migrateSecretsToCipherOnce(preferences: Preferences, current: Settings) {
+        val plainPassword = needsSecretSealing(preferences[WEB_SERVER_ACCESS_PASSWORD])
         val hasPlaintext = jsonHasPlaintextSecret(preferences[PROVIDERS]) ||
-            jsonHasPlaintextSecret(preferences[KEY_POOLS])
+            jsonHasPlaintextSecret(preferences[KEY_POOLS]) || plainPassword
         if (!hasPlaintext) return
         persistMutex.withLock {
             dataStore.edit { editable ->
                 SETTINGS_FIELDS
-                    .filter { it.key == PROVIDERS || it.key == KEY_POOLS }
+                    .filter {
+                        it.key == PROVIDERS || it.key == KEY_POOLS || it.key == WEB_SERVER_ACCESS_PASSWORD
+                    }
                     .forEach { it.write(editable, current) }
             }
         }

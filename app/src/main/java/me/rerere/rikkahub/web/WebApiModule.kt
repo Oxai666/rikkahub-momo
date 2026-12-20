@@ -11,6 +11,7 @@ import io.ktor.server.auth.AuthenticationFailedCause
 import io.ktor.server.auth.UserIdPrincipal
 import io.ktor.server.auth.authenticate
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -39,7 +40,7 @@ private const val WEB_JWT_ISSUER = "rikkahub-web"
 private const val WEB_JWT_AUDIENCE = "rikkahub-web-client"
 private const val WEB_JWT_SUBJECT = "web-access"
 private const val WEB_JWT_TTL_MILLIS = 30L * 24 * 60 * 60 * 1000
-private const val WEB_ACCESS_TOKEN_QUERY_KEY = "access_token"
+private const val WEB_AUTH_COOKIE_NAME = "rikka_web_token"
 private const val WEB_AUTH_PROVIDER = "auth-jwt"
 
 /**
@@ -62,6 +63,7 @@ fun Application.configureWebApi(
     filesManager: FilesManager
 ) {
     val jwtEnabled = settingsStore.settingsFlow.value.webServerJwtEnabled
+    val authRateLimiter = WebAuthRateLimiter()
 
     install(ContentNegotiation) {
         json(JsonInstant)
@@ -91,10 +93,12 @@ fun Application.configureWebApi(
                     val currentPassword = settingsStore.settingsFlow.value.webServerAccessPassword
                     val token = extractAccessToken(
                         authorizationHeader = context.call.request.headers[HttpHeaders.Authorization],
-                        queryToken = context.call.request.queryParameters[WEB_ACCESS_TOKEN_QUERY_KEY]
+                        cookieHeader = context.call.request.headers[HttpHeaders.Cookie],
                     )
                     // Keep protected routes closed when jwt is enabled but password is missing.
-                    if (token != null && currentPassword.isNotBlank() && verifyWebJwt(token, currentPassword)) {
+                    if (token != null && currentPassword.isNotBlank() &&
+                        verifyWebJwt(token, WebAuthKey.keyFor(currentPassword))
+                    ) {
                         context.principal(WEB_AUTH_PROVIDER, UserIdPrincipal(WEB_JWT_SUBJECT))
                         return@authenticate
                     }
@@ -135,12 +139,35 @@ fun Application.configureWebApi(
                     throw BadRequestException("Access password is not configured")
                 }
 
-                val request = call.receive<WebAuthTokenRequest>()
-                if (!secureEquals(request.password, accessPassword)) {
-                    throw UnauthorizedException("Invalid password")
+                val limiterKey = call.request.origin.remoteHost
+                val retryAfter = authRateLimiter.blockedSeconds(limiterKey)
+                if (retryAfter > 0) {
+                    call.response.headers.append(HttpHeaders.RetryAfter, retryAfter.toString())
+                    call.respond(
+                        HttpStatusCode.TooManyRequests,
+                        ErrorResponse(
+                            "Too many failed login attempts; retry in ${retryAfter}s",
+                            HttpStatusCode.TooManyRequests.value,
+                        ),
+                    )
+                    return@post
                 }
 
+                val request = call.receive<WebAuthTokenRequest>()
+                if (!secureEquals(request.password, accessPassword)) {
+                    authRateLimiter.recordFailure(limiterKey)
+                    throw UnauthorizedException("Invalid password")
+                }
+                authRateLimiter.recordSuccess(limiterKey)
+
                 val (token, expiresAt) = createWebJwt(accessPassword)
+                // 同源 <img>/文件 URL 带不了 Authorization 头，用 HttpOnly cookie 传 token，
+                // 不再把 token 放进 URL query（避免日志/Referer 泄露）。
+                val maxAgeSeconds = (WEB_JWT_TTL_MILLIS / 1000).toInt()
+                call.response.headers.append(
+                    HttpHeaders.SetCookie,
+                    "$WEB_AUTH_COOKIE_NAME=$token; Path=/; Max-Age=$maxAgeSeconds; HttpOnly; SameSite=Lax",
+                )
                 call.respond(
                     HttpStatusCode.OK,
                     WebAuthTokenResponse(
@@ -173,11 +200,11 @@ fun Application.configureWebApi(
     }
 }
 
-private fun createWebJwt(secret: String): Pair<String, Long> {
+private fun createWebJwt(password: String): Pair<String, Long> {
     val now = System.currentTimeMillis()
     val expiresAt = now + WEB_JWT_TTL_MILLIS
     val token = WebJwt.sign(
-        secret = secret,
+        secret = WebAuthKey.keyFor(password),
         issuer = WEB_JWT_ISSUER,
         audience = WEB_JWT_AUDIENCE,
         subject = WEB_JWT_SUBJECT,
@@ -187,10 +214,10 @@ private fun createWebJwt(secret: String): Pair<String, Long> {
     return token to expiresAt
 }
 
-private fun verifyWebJwt(token: String, secret: String): Boolean {
+private fun verifyWebJwt(token: String, key: ByteArray): Boolean {
     return WebJwt.verify(
         token = token,
-        secret = secret,
+        secret = key,
         issuer = WEB_JWT_ISSUER,
         audience = WEB_JWT_AUDIENCE,
         subject = WEB_JWT_SUBJECT,
@@ -204,9 +231,14 @@ private fun extractBearerToken(authorizationHeader: String?): String? {
     return authorizationHeader.substring(prefix.length).trim().takeIf { it.isNotEmpty() }
 }
 
-private fun extractAccessToken(authorizationHeader: String?, queryToken: String?): String? {
+private fun extractAccessToken(authorizationHeader: String?, cookieHeader: String?): String? {
     return extractBearerToken(authorizationHeader)
-        ?: queryToken?.trim()?.takeIf { it.isNotEmpty() }
+        ?: cookieHeader?.split(';')
+            ?.map { it.trim() }
+            ?.firstOrNull { it.startsWith("$WEB_AUTH_COOKIE_NAME=") }
+            ?.substringAfter('=')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
 }
 
 private fun secureEquals(left: String, right: String): Boolean {

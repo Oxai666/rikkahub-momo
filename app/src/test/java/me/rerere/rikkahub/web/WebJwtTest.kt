@@ -46,6 +46,44 @@ class WebJwtTest {
     }
 
     @Test
+    fun `derived signing key is deterministic and password bound`() {
+        val keyA = WebAuthKey.keyFor("hunter2")
+        val keyB = WebAuthKey.keyFor("hunter2")
+        val other = WebAuthKey.keyFor("hunter3")
+        assertTrue(keyA.contentEquals(keyB))
+        assertFalse(keyA.contentEquals(other))
+        assertFalse(keyA.contentEquals("hunter2".toByteArray(Charsets.UTF_8)))
+        val token = WebJwt.sign(
+            secret = keyA,
+            issuer = "rikkahub-web",
+            audience = "rikkahub-web-client",
+            subject = "web-access",
+            issuedAtMillis = now,
+            expiresAtMillis = now + 60_000,
+        )
+        assertTrue(
+            WebJwt.verify(
+                token = token,
+                secret = WebAuthKey.keyFor("hunter2"),
+                issuer = "rikkahub-web",
+                audience = "rikkahub-web-client",
+                subject = "web-access",
+                nowMillis = now,
+            )
+        )
+        assertFalse(
+            WebJwt.verify(
+                token = token,
+                secret = WebAuthKey.keyFor("hunter3"),
+                issuer = "rikkahub-web",
+                audience = "rikkahub-web-client",
+                subject = "web-access",
+                nowMillis = now,
+            )
+        )
+    }
+
+    @Test
     fun `rejects wrong secret, audience and expired tokens`() {
         assertFalse(verify(sign(), secret = "other"))
         assertFalse(verify(sign(), audience = "someone-else"))

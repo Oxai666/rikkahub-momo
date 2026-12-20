@@ -20,59 +20,50 @@ object ToolAccess {
      *
      * 注意几个容易误判的：
      *  - `workspace_shell` 能跑任意命令 → 不算只读
-     *  - `memory_tool` 含新增/修改/删除 → 不算只读
+     *  - `memory_write` / `clipboard_tool` 会写 → 不算只读
      *  - `take_screenshot` 会产生一张图，但不改任何外部状态 → 算只读
      *  - `ask_user` 是 Plan 模式要用的提问工具 → 算只读
      */
     private val READ_ONLY: Set<String> = setOf(
-        // ── 系统信息查询 ──
-        "get_battery_status", "get_audio_info", "get_brightness",
-        "get_location", "get_media_status", "get_storage_info",
-        "get_telephony_info", "get_time_info", "get_volume", "get_wifi_info",
-        "list_sensors", "read_sensor", "notification_status", "whisper_status",
+        // ── 时间/日程/系统信息读取 ──
+        "get_time_info", "get_screen_time", "calendar_query",
 
-        // ── 文件与目录读取 ──
-        "read_file", "list_files", "file_info", "find_files", "list_zip_contents",
-        "list_granted_directories", "list_storage_volumes",
+        // ── Shizuku 只读查询 ──
+        "appops_get", "settings_get",
 
-        // ── 应用与界面观察 ──
-        "list_installed_apps", "list_app_activities",
-        "read_window_tree", "find_node", "take_screenshot",
+        // ── 文件读取 ──
+        "read_file", "list_files", "file_info", "find_files",
 
-        // ── 通讯录 / 通话 / 短信（读） ──
-        "list_contacts", "search_contacts", "list_call_log",
-        "list_sms_inbox", "search_sms",
+        // ── 会话与历史读取 ──
+        "conversation_read", "conversation_search", "recent_chats", "history_search",
 
-        // ── 通知（读） ──
-        "list_active_notifications", "list_recent_notifications",
-
-        // ── 定时任务（读） ──
-        "list_jobs", "get_job_history",
-
-        // ── SSH 主机清单（读） ──
-        "list_ssh_hosts",
+        // ── 记忆读取 ──
+        "memory_read", "memory_list",
 
         // ── 网络读取 ──
         "search_web", "scrape_web", "web_fetch", "web_extract",
 
-        // ── 会话与历史（读） ──
-        "conversation_search", "recent_chats", "history_search",
+        // ── 技能/目标读取 ──
+        "use_skill", "skill_list", "get_goal",
 
-        // ── 技能（读） ──
-        "skill_get_content", "use_skill", "skill_list",
-        "snapshot_list",
+        // ── 子代理查询 ──
+        "subagent_list", "subagent_get",
 
-        // ── 密钥库（只读操作） ──
-        "keystore_list_keys", "keystore_verify",
+        // ── PTY / Termux 屏幕输出读取 ──
+        "pty_read", "termux_session_read", "termux_session_list",
 
-        // ── 输入法（读） ──
-        "keyboard_read_field", "keyboard_editor_info",
+        // ── 工作区只读 ──
+        "workspace_read_file", "workspace_list_files", "workspace_shell_output",
 
-        // ── 工作区（只读） ──
-        "workspace_read_file", "workspace_read_folder", "workspace_background_status",
+        // ── 浏览器只读观察（不导航、不点击、不执行 JS） ──
+        "browser_current_url", "browser_screenshot", "browser_get_text", "browser_get_dom",
+        "browser_get_links", "browser_wait_for", "browser_snapshot", "browser_evidence_list",
+        "browser_debug_targets", "browser_hook_list", "browser_hook_hits", "browser_network_list",
+        "browser_console_list", "browser_debug_status", "browser_debug_list_breakpoints",
+        "browser_debug_state",
 
         // ── 交互与展示 ──
-        "ask_user", "show_image", "show_toast",
+        "ask_user", "chart_display",
     )
 
     /** 这个工具执行完会不会改变外部状态。 */

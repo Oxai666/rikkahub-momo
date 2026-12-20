@@ -61,6 +61,7 @@ const val CHAT_LIVE_UPDATE_NOTIFICATION_CHANNEL_ID = "chat_live_update"
 const val WEB_SERVER_NOTIFICATION_CHANNEL_ID = "web_server"
 const val MEDIA_CREATION_NOTIFICATION_CHANNEL_ID = "media_creation"
 const val MEMORY_DREAM_NOTIFICATION_CHANNEL_ID = "memory_dream"
+const val SCHEDULED_TASK_NOTIFICATION_CHANNEL_ID = "scheduled_task"
 
 class RikkaHubApp : Application() {
     override fun onCreate() {
@@ -365,6 +366,14 @@ class RikkaHubApp : Application() {
             .setShowBadge(false)
             .build()
         notificationManager.createNotificationChannel(memoryDreamChannel)
+
+        val scheduledTaskChannel = NotificationChannelCompat
+            .Builder(SCHEDULED_TASK_NOTIFICATION_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+            .setName(getString(R.string.notification_channel_scheduled_task))
+            .setVibrationEnabled(false)
+            .setShowBadge(false)
+            .build()
+        notificationManager.createNotificationChannel(scheduledTaskChannel)
     }
 
     override fun onTerminate() {
