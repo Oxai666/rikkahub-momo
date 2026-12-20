@@ -9,7 +9,7 @@
 
   <img src="https://img.shields.io/badge/Material%203-Expressive-6750A4?style=flat-square" />
 
-  [下载 APK](../../releases) · [完整功能清单](docs/FEATURES.md) · [从源码构建](#从源码构建) · [常见问题](#常见问题) · [问题反馈](../../issues)
+  [完整功能清单](docs/FEATURES.md) · [从源码构建](#从源码构建) · [常见问题](#常见问题) · [问题反馈](../../issues)
 </div>
 
 ---
