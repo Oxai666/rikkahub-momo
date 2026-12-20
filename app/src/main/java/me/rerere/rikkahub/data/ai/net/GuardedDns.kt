@@ -34,8 +34,10 @@ internal fun InetAddress.isBlockedTarget(): Boolean {
         if (isIpv4Mapped(bytes) || isIpv4Compatible(bytes)) {
             return embeddedIpv4IsBlocked(bytes)
         }
-        // 64:ff9b::/96 (well-known NAT64) and 64:ff9b:1::/48 (local-use NAT64)
-        if (isNat64Prefix(bytes)) {
+        // 64:ff9b:1::/48 (local-use NAT64): block the whole prefix.
+        if (isNat64LocalUse(bytes)) return true
+        // 64:ff9b::/96 (well-known NAT64): block if the embedded IPv4 target is blocked.
+        if (isNat64WellKnown(bytes)) {
             return embeddedIpv4IsBlocked(bytes)
         }
     }
@@ -64,20 +66,21 @@ private fun isIpv4Compatible(b: ByteArray): Boolean {
     return true
 }
 
-private fun isNat64Prefix(b: ByteArray): Boolean {
+private fun isNat64Base(b: ByteArray): Boolean {
     val b0 = b[0].toInt() and 0xFF
     val b1 = b[1].toInt() and 0xFF
     val b2 = b[2].toInt() and 0xFF
     val b3 = b[3].toInt() and 0xFF
-    if (b0 != 0x00 || b1 != 0x64 || b2 != 0xFF || b3 != 0x9B) return false
-    // 64:ff9b::/96 (well-known prefix)
-    if (b[4].toInt() == 0 && b[5].toInt() == 0) {
-        var zero = true
-        for (i in 6..11) if (b[i].toInt() != 0) zero = false
-        if (zero) return true
-    }
-    // 64:ff9b:1::/48 (local-use NAT64); block the whole prefix.
-    return b[4].toInt() == 0 && b[5].toInt() == 0x01
+    return b0 == 0x00 && b1 == 0x64 && b2 == 0xFF && b3 == 0x9B
+}
+
+private fun isNat64LocalUse(b: ByteArray): Boolean =
+    isNat64Base(b) && b[4].toInt() == 0x00 && b[5].toInt() == 0x01
+
+private fun isNat64WellKnown(b: ByteArray): Boolean {
+    if (!isNat64Base(b)) return false
+    for (i in 4..11) if (b[i].toInt() != 0) return false
+    return true
 }
 
 private fun embeddedIpv4IsBlocked(b: ByteArray): Boolean {
