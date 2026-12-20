@@ -1012,7 +1012,7 @@ class ChatService(
             // 这一轮结束了，把 update_plan 留在输入框上方的检查表收掉；
             // 不然任务做完它还在，杀后台重进对话还会先冒出来闪一下再消失。
             // 等待审批不算结束（那一步还在等用户点允许），保留。
-            if (reason != AgentFinishReason.AwaitingApproval) {
+            if (reason !is AgentFinishReason.AwaitingApproval) {
                 PlanStore.clear(conversationId.toString())
             }
             // 等待审批时这一轮还没结束，标题、建议和记忆整理等审批之后再做
