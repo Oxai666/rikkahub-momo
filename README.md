@@ -110,13 +110,12 @@
 
 ## 下载
 
-**本仓库不再发布 GitHub Release**（Releases 页面不提供 APK）：正式签名包走 Actions → *Signed release (artifact only)* 手动触发（artifact `momo-release-signed-<sha>`，不建 Release），或者从下面的源码构建。
+**本仓库不发布 GitHub Release**（Releases 页面不提供 APK)
 
 - 包名 `me.rikkahub.momo`（debug 构建后缀 `.debug`），与官方 RikkaHub（`me.rerere.rikkahub`）不同，**可以共存**
 - 架构：`arm64-v8a`、`x86_64`
 - 最低系统：Android 8.0（API 26）
 - 目标 SDK：37
-- 默认分支**不含主题商店**（只保留在 `feat/theme-store` 分支，不再维护）
 
 ## 从源码构建
 
@@ -152,7 +151,6 @@ Kotlin · Jetpack Compose · Material 3 Expressive · Room · Paging · Media3 �
 - [FLIT](https://github.com/54xzh/FLIT)、[LastChat](https://github.com/Cocolalilal/LastChat) — 界面语言与思路来源
 - [Kelivo](https://github.com/Chevey339/kelivo) — 定时任务设计与调度参考（周期/自定义星期/一次性、运行记录与编辑页按它的思路重做）
 - [Maple_Code](https://github.com/FengQiuFQ/Maple_Code) — 虚拟屏参考（Shizuku/root 提权建 VirtualDisplay、悬浮窗与触摸注入、截图与权限探测思路）
-- material-color-utilities 移植、HugeIcons Compose
 
 ## 许可证
 
