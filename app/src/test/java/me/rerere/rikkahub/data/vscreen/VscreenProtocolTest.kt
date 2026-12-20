@@ -47,8 +47,8 @@ class VscreenProtocolTest {
 
     @Test
     fun `读到一半断流返回 null 而不是抛异常`() {
-        val payload = ByteArray(VscreenProtocol.HEADER_BYTES + 10) { 1 }
-        val partial = payload.copyOfRange(0, VscreenProtocol.HEADER_BYTES + 4)
+        val packet = VscreenProtocol.encodePacket(VscreenProtocol.TYPE_CONTROL, ByteArray(10) { 1 })
+        val partial = packet.copyOfRange(0, VscreenProtocol.HEADER_BYTES + 4)
         assertNull(VscreenProtocol.PacketReader(ByteArrayInputStream(partial)).read())
     }
 }
