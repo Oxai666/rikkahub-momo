@@ -35,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -45,12 +43,12 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Idea01
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.datastore.ChainOfThoughtStyle
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.AssistantAffectScope
 import me.rerere.rikkahub.data.model.replaceRegexes
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.ui.components.richtext.SelectableContent
-import me.rerere.rikkahub.data.datastore.ChainOfThoughtStyle
 import me.rerere.rikkahub.ui.components.ui.ChainOfThoughtScope
 import me.rerere.rikkahub.ui.components.ui.stepIconTint
 import me.rerere.rikkahub.ui.components.ui.stepLabelColor
@@ -105,18 +103,17 @@ private fun rememberReasoningState(
 
     LaunchedEffect(reasoning.reasoning, loading) {
         if (loading) {
-            // 生成中自动展开预览，结束后统一收起；之后只有用户点击才展开
-            if (previewWhileLoading &&
-                !state.expandState.expanded &&
-                settings.displaySetting.showThinkingContent
-            ) {
+            if (!state.expandState.expanded && settings.displaySetting.showThinkingContent && previewWhileLoading) {
                 state.expandState = ReasoningCardState.Preview
             }
             scrollState.animateScrollTo(scrollState.maxValue)
         } else {
             if (state.expandState.expanded) {
-                // 生成完成后统一收起，避免旧消息一直铺着一大段思考内容
-                state.expandState = ReasoningCardState.Collapsed
+                state.expandState = if (settings.displaySetting.autoCloseThinking) {
+                    ReasoningCardState.Collapsed
+                } else {
+                    ReasoningCardState.Expanded
+                }
             }
         }
     }
@@ -210,10 +207,9 @@ fun ChainOfThoughtScope.ChatMessageReasoningStep(
     assistant: Assistant?,
     fadeHeight: Float = 64f,
     collapsedAdaptiveWidth: Boolean = false,
-    compact: Boolean = false,
 ) {
-    // 文本样式默认收起，生成中也不自动展开预览；过程卡里的思考行也一样，独立思考卡仍按原逻辑预览
-    val previewWhileLoading = style == ChainOfThoughtStyle.CARD && !compact
+    // 文本样式默认收起，生成中也不自动展开预览
+    val previewWhileLoading = style == ChainOfThoughtStyle.CARD
     val (state, loading) = rememberReasoningState(
         reasoning = reasoning,
         previewWhileLoading = previewWhileLoading,
@@ -230,20 +226,8 @@ fun ChainOfThoughtScope.ChatMessageReasoningStep(
             Icon(
                 imageVector = HugeIcons.Idea01,
                 contentDescription = null,
-                modifier = Modifier.size(
-                    when {
-                        style == ChainOfThoughtStyle.TEXT -> 16.dp
-                        compact -> 14.dp
-                        else -> 18.dp
-                    }
-                ),
-                tint = stepIconTint(
-                    cardTint = if (compact) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.secondary
-                    }
-                ),
+                modifier = Modifier.size(16.dp),
+                tint = stepIconTint(cardTint = MaterialTheme.colorScheme.secondary),
             )
         },
         label = {
@@ -289,7 +273,6 @@ fun ChainOfThoughtScope.ChatMessageReasoningStep(
         },
     )
 }
-
 
 @Composable
 private fun ReasoningTitle(title: String, style: TextStyle, color: Color) {
