@@ -235,7 +235,11 @@ class WorkspaceDetailVM(
                 refresh()
             }.onFailure { error ->
                 if (error is CancellationException) return@onFailure
-                _state.update { it.copy(error = error.toWorkspaceError(R.string.workspace_detail_create_folder_failed)) }
+                _state.update {
+                    it.copy(
+                        error = error.toWorkspaceError(R.string.workspace_detail_create_folder_failed)
+                    )
+                }
             }
         }
     }
