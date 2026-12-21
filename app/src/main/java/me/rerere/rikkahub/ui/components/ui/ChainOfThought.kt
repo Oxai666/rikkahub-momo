@@ -308,7 +308,9 @@ private class ChainOfThoughtScopeImpl(
                     else -> Modifier
                 }
             )
-            .padding(vertical = 1.dp)
+            // 圆角 clip 会裁掉左下角第二行首字母（如 'n' 的左侧一竖），
+            // 点击区域里留出横向内边距，让文字不贴着圆角裁切边。
+            .padding(horizontal = 4.dp, vertical = 2.dp)
 
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
