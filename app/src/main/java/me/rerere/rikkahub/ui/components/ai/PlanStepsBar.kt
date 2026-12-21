@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,17 +64,11 @@ fun PlanStepsBar(
     val context = LocalContext.current
     val allDone = !plan.isEmpty && plan.steps.all { it.status == PlanStepStatus.COMPLETED }
     val planKey = plan.steps.joinToString("|") { "${it.index}:${it.step}" }
-    var doneShown by rememberSaveable(planKey) { mutableStateOf(false) }
     var expanded by rememberSaveable(planKey) { mutableStateOf(false) }
 
-    LaunchedEffect(allDone, planKey) {
-        if (allDone && !doneShown) {
-            kotlinx.coroutines.delay(3_000L)
-            doneShown = true
-        }
-    }
-
-    AnimatedVisibility(visible = !plan.isEmpty && !(allDone && doneShown)) {
+    // 不做「全部完成 3 秒自动隐藏」：AI 更新计划后表突然消失很迷惑；
+    // 回合结束时 ChatService 会清掉 PlanStore，已覆盖「任务结束不残留」。
+    AnimatedVisibility(visible = !plan.isEmpty) {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = AppShapes.CardMedium,
