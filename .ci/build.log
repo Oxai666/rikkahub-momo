@@ -1,0 +1,1000 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: assembleGithubRelease
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes
+> Task :build-logic:jar
+
+> Configure project :app
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/build.gradle.kts:133:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
+
+> Configure project :material3
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/material3/build.gradle.kts:9:20: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+
+> Configure project :terminal
+Checking the license for package NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/licenses
+License for package NDK (Side by side) 28.2.13676358 accepted.
+Preparing "Install NDK (Side by side) 28.2.13676358 v.28.2.13676358".
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" ready.
+Installing NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/ndk/28.2.13676358
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" complete.
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" finished.
+
+> Task :ai:preBuild UP-TO-DATE
+> Task :document:preBuild UP-TO-DATE
+> Task :common:preBuild UP-TO-DATE
+> Task :common:preReleaseBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :ai:preReleaseBuild UP-TO-DATE
+> Task :app:preGithubReleaseBuild UP-TO-DATE
+> Task :document:preReleaseBuild UP-TO-DATE
+> Task :common:mergeReleaseJniLibFolders
+> Task :document:mergeReleaseJniLibFolders
+> Task :ai:mergeReleaseJniLibFolders
+> Task :ai:mergeReleaseNativeLibs NO-SOURCE
+> Task :common:mergeReleaseNativeLibs NO-SOURCE
+> Task :document:mergeReleaseNativeLibs NO-SOURCE
+> Task :ai:copyReleaseJniLibsProjectOnly
+> Task :common:copyReleaseJniLibsProjectOnly
+> Task :material3:preBuild UP-TO-DATE
+> Task :material3:preReleaseBuild UP-TO-DATE
+> Task :mediagen:preBuild UP-TO-DATE
+> Task :mediagen:preReleaseBuild UP-TO-DATE
+> Task :document:copyReleaseJniLibsProjectOnly
+> Task :oauth:preBuild UP-TO-DATE
+> Task :oauth:preReleaseBuild UP-TO-DATE
+> Task :mediagen:mergeReleaseJniLibFolders
+> Task :material3:mergeReleaseJniLibFolders
+> Task :app:mergeGithubReleaseJniLibFolders
+> Task :oauth:mergeReleaseJniLibFolders
+> Task :mediagen:mergeReleaseNativeLibs NO-SOURCE
+> Task :material3:mergeReleaseNativeLibs NO-SOURCE
+> Task :search:preBuild UP-TO-DATE
+> Task :search:preReleaseBuild UP-TO-DATE
+> Task :oauth:mergeReleaseNativeLibs NO-SOURCE
+> Task :material3:copyReleaseJniLibsProjectOnly
+> Task :speech:preBuild UP-TO-DATE
+> Task :speech:preReleaseBuild UP-TO-DATE
+> Task :mediagen:copyReleaseJniLibsProjectOnly
+> Task :search:mergeReleaseJniLibFolders
+> Task :terminal:preBuild UP-TO-DATE
+> Task :terminal:preReleaseBuild UP-TO-DATE
+> Task :oauth:copyReleaseJniLibsProjectOnly
+> Task :search:mergeReleaseNativeLibs NO-SOURCE
+> Task :search:copyReleaseJniLibsProjectOnly
+> Task :speech:mergeReleaseJniLibFolders
+> Task :speech:mergeReleaseNativeLibs NO-SOURCE
+> Task :speech:copyReleaseJniLibsProjectOnly
+
+> Task :terminal:configureCMakeRelWithDebInfo[arm64-v8a]
+Checking the license for package CMake 3.22.1 in /usr/local/lib/android/sdk/licenses
+License for package CMake 3.22.1 accepted.
+Preparing "Install CMake 3.22.1 v.3.22.1".
+"Install CMake 3.22.1 v.3.22.1" ready.
+Installing CMake 3.22.1 in /usr/local/lib/android/sdk/cmake/3.22.1
+"Install CMake 3.22.1 v.3.22.1" complete.
+"Install CMake 3.22.1 v.3.22.1" finished.
+
+> Task :terminal:configureCMakeRelWithDebInfo[x86]
+> Task :terminal:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :terminal:configureCMakeRelWithDebInfo[x86_64]
+> Task :terminal:buildCMakeRelWithDebInfo[x86_64]
+> Task :terminal:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :ui:preBuild UP-TO-DATE
+> Task :terminal:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :ui:preReleaseBuild UP-TO-DATE
+> Task :terminal:buildCMakeRelWithDebInfo[x86]
+> Task :workspace:preBuild UP-TO-DATE
+> Task :workspace:preReleaseBuild UP-TO-DATE
+> Task :terminal:mergeReleaseJniLibFolders
+> Task :ui:mergeReleaseJniLibFolders
+> Task :ui:mergeReleaseNativeLibs NO-SOURCE
+> Task :ui:copyReleaseJniLibsProjectOnly
+> Task :terminal:mergeReleaseNativeLibs
+> Task :terminal:copyReleaseJniLibsProjectOnly
+> Task :workspace:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :workspace:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :workspace:configureCMakeRelWithDebInfo[x86]
+> Task :workspace:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :workspace:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :workspace:buildCMakeRelWithDebInfo[x86]
+> Task :ai:generateReleaseBuildConfig
+> Task :ai:generateReleaseResources
+> Task :workspace:mergeReleaseJniLibFolders
+> Task :ai:processReleaseNavigationResources
+> Task :common:generateReleaseResources
+> Task :ai:packageReleaseResources
+> Task :common:packageReleaseResources
+> Task :common:processReleaseNavigationResources
+> Task :workspace:configureCMakeRelWithDebInfo[x86_64]
+> Task :workspace:buildCMakeRelWithDebInfo[x86_64]
+> Task :workspace:mergeReleaseNativeLibs
+> Task :workspace:copyReleaseJniLibsProjectOnly
+> Task :common:javaPreCompileRelease
+
+> Task :web:buildWebUi
+$ react-router build && tsx copy.ts
+[36mvite v7.3.3 [32mbuilding client environment for production...[36m[39m
+transforming...
+[33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/ui/drawer.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/extended/conversation.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/ui/sidebar.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/ui/tooltip.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/ui/sheet.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/ui/checkbox.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[33mapp/components/ui/select.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+
+> Task :ai:javaPreCompileRelease
+> Task :search:generateReleaseResources
+> Task :search:packageReleaseResources
+> Task :search:processReleaseNavigationResources
+> Task :common:parseReleaseLocalResources
+> Task :ai:parseReleaseLocalResources
+> Task :search:parseReleaseLocalResources
+> Task :ai:generateReleaseRFile
+> Task :search:generateReleaseRFile
+> Task :common:generateReleaseRFile
+> Task :search:javaPreCompileRelease
+> Task :document:generateReleaseResources
+> Task :document:processReleaseNavigationResources
+> Task :document:javaPreCompileRelease
+> Task :speech:generateReleaseResources
+> Task :document:packageReleaseResources
+> Task :speech:packageReleaseResources
+> Task :document:parseReleaseLocalResources
+> Task :speech:processReleaseNavigationResources
+> Task :speech:parseReleaseLocalResources
+> Task :document:generateReleaseRFile
+> Task :speech:generateReleaseRFile
+> Task :speech:javaPreCompileRelease
+> Task :mediagen:generateReleaseResources
+> Task :mediagen:packageReleaseResources
+> Task :mediagen:processReleaseNavigationResources
+> Task :mediagen:parseReleaseLocalResources
+> Task :mediagen:generateReleaseRFile
+> Task :mediagen:javaPreCompileRelease
+> Task :material3:generateReleaseResources
+> Task :material3:packageReleaseResources
+> Task :material3:processReleaseNavigationResources
+> Task :material3:parseReleaseLocalResources
+> Task :material3:generateReleaseRFile
+
+> Task :web:buildWebUi
+[32m✓[39m 2470 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size4-Regular-Dl5lxZxV.woff2        [39m[1m[2m    4.93 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size2-Regular-Dy4dx90m.woff2        [39m[1m[2m    5.21 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size1-Regular-mCD8mA8B.woff2        [39m[1m[2m    5.47 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Regular-Di6jR-x-.woff2  [39m[1m[2m    6.91 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Bold-Dq_IR9rO.woff2     [39m[1m[2m    6.91 kB[22m[1m[22m
+[2mbuild/client/[22m[32m.vite/manifest.json                              [39m[1m[2m    8.95 kB[22m[1m[22m[2m │ gzip:   1.17 kB[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Regular-CTYiF6lA.woff2      [39m[1m[2m   11.32 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-BoldItalic-CZnvNsCZ.woff2      [39m[1m[2m   16.40 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-Italic-t53AETM-.woff2          [39m[1m[2m   16.44 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-BoldItalic-DxDJ3AOS.woff2      [39m[1m[2m   16.78 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Italic-NWA7e6Wa.woff2          [39m[1m[2m   16.99 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Bold-Cx986IdX.woff2            [39m[1m[2m   25.32 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Regular-B22Nviop.woff2         [39m[1m[2m   26.27 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_AMS-Regular-BQhdFMY1.woff2          [39m[1m[2m   28.08 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[35mmermaid-GHXKKRXX-oxd61a_B.css             [39m[1m[2m   44.67 kB[22m[1m[22m[2m │ gzip:  10.51 kB[22m
+[2mbuild/client/[22m[2massets/[22m[35mroot-DtAgdxqP.css                         [39m[1m[2m  116.73 kB[22m[1m[22m[2m │ gzip:  18.40 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mhome-Cdji8Nke.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mc._id-Cdji8Nke.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-BLi9LA5H.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mroot-DNpLF8O1.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36minput-91se3s8T.js                         [39m[1m[2m  174.80 kB[22m[1m[22m[2m │ gzip:  56.00 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-DQIe4T0l.js              [39m[1m[33m1,357.73 kB[39m[22m[2m │ gzip: 414.62 kB[22m
+[32m✓ built in 9.34s[39m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
+transforming...
+[33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+[32m✓[39m 32 modules transformed.
+rendering chunks...
+[2mbuild/server/[22m[32m.vite/manifest.json               [39m[1m[2m  0.23 kB[22m[1m[22m
+[2mbuild/server/[22m[2massets/[22m[35mserver-build-DtAgdxqP.css  [39m[1m[2m116.73 kB[22m[1m[22m
+[2mbuild/server/[22m[36mindex.js                          [39m[1m[2m 60.43 kB[22m[1m[22m
+
+[32m✓[39m 1 asset cleaned from React Router server build.
+[2mbuild/server/assets/server-build-DtAgdxqP.css[22m
+
+SPA Mode: Generated [1mbuild/client/index.html[22m
+Removing the server build in [32m/home/runner/work/rikkahub-momo/rikkahub-momo/web-ui/build/server[39m due to ssr:false
+[32m✓ built in 1.21s[39m
+📦 Starting build output copy...
+   Source: ./build/client
+   Target: ../web/src/main/resources/static
+🧹 Cleaned target directory
+✅ Build output copied successfully!
+
+> Task :web:preBuild
+> Task :web:preReleaseBuild
+> Task :web:mergeReleaseJniLibFolders
+> Task :web:mergeReleaseNativeLibs NO-SOURCE
+> Task :web:copyReleaseJniLibsProjectOnly
+> Task :app:mergeGithubReleaseNativeLibs
+> Task :app:stripGithubReleaseDebugSymbols
+> Task :app:extractGithubReleaseNativeSymbolTables
+> Task :app:mergeGithubReleaseNativeDebugMetadata
+> Task :web:generateReleaseResources
+> Task :web:packageReleaseResources
+> Task :web:processReleaseNavigationResources
+> Task :web:parseReleaseLocalResources
+> Task :web:generateReleaseRFile
+
+> Task :common:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/cache/LruCache.kt:41:29 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/cache/LruCache.kt:64:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/cache/LruCache.kt:103:28 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/cache/PerKeyFileCacheStore.kt:41:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/cache/PerKeyFileCacheStore.kt:47:85 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/http/AcceptLang.kt:61:28 'field locale: Locale!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/common/src/main/java/me/rerere/common/http/JsonExpression.kt:359:13 'when' is exhaustive so 'else' is redundant here.
+
+> Task :web:compileReleaseKotlin
+> Task :web:javaPreCompileRelease
+> Task :web:compileReleaseJavaWithJavac NO-SOURCE
+> Task :web:mergeReleaseGeneratedProguardFiles
+> Task :web:exportReleaseConsumerProguardFiles
+> Task :material3:javaPreCompileRelease
+> Task :ui:generateReleaseResources
+> Task :ui:packageReleaseResources
+> Task :ui:processReleaseNavigationResources
+> Task :ui:parseReleaseLocalResources
+> Task :ui:generateReleaseRFile
+
+> Task :document:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/document/src/main/java/me/rerere/document/pdf/PdfTextExtractor.kt:85:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+
+> Task :common:compileReleaseJavaWithJavac NO-SOURCE
+
+> Task :material3:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1105:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1251:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+
+> Task :common:bundleLibCompileToJarRelease
+> Task :document:compileReleaseJavaWithJavac NO-SOURCE
+> Task :document:mergeReleaseGeneratedProguardFiles
+> Task :document:exportReleaseConsumerProguardFiles
+> Task :mediagen:compileReleaseKotlin
+> Task :mediagen:compileReleaseJavaWithJavac NO-SOURCE
+> Task :mediagen:mergeReleaseGeneratedProguardFiles
+> Task :mediagen:exportReleaseConsumerProguardFiles
+> Task :common:mergeReleaseGeneratedProguardFiles
+> Task :common:exportReleaseConsumerProguardFiles
+> Task :material3:compileReleaseJavaWithJavac NO-SOURCE
+> Task :material3:mergeReleaseGeneratedProguardFiles
+> Task :material3:exportReleaseConsumerProguardFiles
+> Task :ui:javaPreCompileRelease
+> Task :workspace:generateReleaseResources
+> Task :workspace:packageReleaseResources
+> Task :workspace:processReleaseNavigationResources
+> Task :workspace:parseReleaseLocalResources
+> Task :workspace:generateReleaseRFile
+
+> Task :speech:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DashScopeASRController.kt:139:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DashScopeASRController.kt:155:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DashScopeASRController.kt:356:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DashScopeASRController.kt:357:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DeepSeekASRController.kt:190:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DeepSeekASRController.kt:191:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DeepSeekASRController.kt:271:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/DeepSeekASRController.kt:272:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/MiMoASRController.kt:257:41 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/MiMoASRController.kt:298:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/MiMoASRController.kt:299:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/OpenAIRealtimeASRController.kt:161:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/OpenAIRealtimeASRController.kt:353:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/OpenAIRealtimeASRController.kt:354:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/StepASRController.kt:436:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/StepASRController.kt:437:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/VolcengineASRController.kt:138:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/VolcengineASRController.kt:248:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/asr/providers/VolcengineASRController.kt:249:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/ElevenLabsTTSProvider.kt:53:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/FishAudioTTSProvider.kt:61:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/GroqTTSProvider.kt:52:56 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/StepTTSProvider.kt:79:56 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/StepTTSProvider.kt:86:39 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/SystemTTSProvider.kt:79:34 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/SystemTTSProvider.kt:112:16 Unnecessary safe call on a receiver of non-null type 'TextToSpeech'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/speech/src/main/java/me/rerere/tts/provider/providers/XAITTSProvider.kt:50:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+
+> Task :speech:compileReleaseJavaWithJavac NO-SOURCE
+> Task :speech:mergeReleaseGeneratedProguardFiles
+> Task :speech:exportReleaseConsumerProguardFiles
+> Task :workspace:javaPreCompileRelease
+> Task :terminal:generateReleaseResources
+> Task :terminal:packageReleaseResources
+> Task :terminal:processReleaseNavigationResources
+> Task :terminal:parseReleaseLocalResources
+> Task :terminal:generateReleaseRFile
+> Task :terminal:compileReleaseKotlin NO-SOURCE
+> Task :terminal:javaPreCompileRelease
+
+> Task :workspace:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/workspace/src/main/java/me/rerere/workspace/RootfsInstaller.kt:280:11 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt:148:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/workspace/src/main/java/me/rerere/workspace/ssh/SshConnection.kt:115:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/workspace/src/main/java/me/rerere/workspace/ssh/SshConnection.kt:203:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/workspace/src/main/java/me/rerere/workspace/ssh/SshConnection.kt:305:25 'fun setPassword(p0: String!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/workspace/src/main/java/me/rerere/workspace/ssh/SshConnectionPool.kt:43:15 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+
+> Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
+> Task :workspace:mergeReleaseGeneratedProguardFiles
+> Task :workspace:exportReleaseConsumerProguardFiles
+> Task :oauth:generateReleaseResources
+> Task :oauth:packageReleaseResources
+> Task :oauth:processReleaseNavigationResources
+> Task :oauth:parseReleaseLocalResources
+> Task :oauth:generateReleaseRFile
+
+> Task :terminal:compileReleaseJavaWithJavac
+Note: /home/runner/work/rikkahub-momo/rikkahub-momo/terminal/src/main/java/com/termux/terminal/TerminalSession.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :terminal:mergeReleaseGeneratedProguardFiles
+> Task :terminal:exportReleaseConsumerProguardFiles
+> Task :oauth:javaPreCompileRelease
+
+> Task :ui:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ui/src/main/java/me/rerere/ui/components/Tooltip.kt:18:44 'fun rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp = ...): PopupPositionProvider' is deprecated. Deprecated in favor of rememberTooltipPositionProvider API that takes a preferred positioning. Please use rememberTooltipPositionProvider with TooltipAnchorPosition.Above if this same behavior is desired.
+
+> Task :ui:compileReleaseJavaWithJavac NO-SOURCE
+> Task :ui:mergeReleaseGeneratedProguardFiles
+> Task :ui:exportReleaseConsumerProguardFiles
+> Task :app:compileGithubReleaseAidl
+> Task :app:generateGithubReleaseBuildConfig
+> Task :ai:extractReleaseSupportedLocales
+> Task :app:injectCrashlyticsMappingFileIdGithubRelease
+> Task :app:extractGithubReleaseVersionControlInfo
+> Task :app:injectCrashlyticsVersionControlInfoGithubRelease
+> Task :app:processGithubReleaseGoogleServices
+> Task :app:extractGithubReleaseSupportedLocales
+> Task :app:mapGithubReleaseSourceSetPaths
+> Task :common:extractReleaseSupportedLocales
+> Task :document:extractReleaseSupportedLocales
+> Task :material3:extractReleaseSupportedLocales
+> Task :mediagen:extractReleaseSupportedLocales
+> Task :oauth:extractReleaseSupportedLocales
+> Task :search:extractReleaseSupportedLocales
+> Task :speech:extractReleaseSupportedLocales
+> Task :terminal:extractReleaseSupportedLocales
+> Task :ui:extractReleaseSupportedLocales
+> Task :web:extractReleaseSupportedLocales
+> Task :workspace:extractReleaseSupportedLocales
+
+> Task :oauth:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/oauth/src/main/java/me/rerere/oauth/OAuthLoopbackCallbackServer.kt:140:13 Unused return value of 'runCatching'.
+
+> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :oauth:mergeReleaseGeneratedProguardFiles
+> Task :oauth:exportReleaseConsumerProguardFiles
+> Task :app:generateGithubReleaseResources
+> Task :app:generateGithubReleaseLocaleConfig
+> Task :app:processGithubReleaseNavigationResources
+> Task :document:bundleLibCompileToJarRelease
+> Task :material3:bundleLibCompileToJarRelease
+> Task :mediagen:bundleLibCompileToJarRelease
+> Task :oauth:bundleLibCompileToJarRelease
+> Task :speech:bundleLibCompileToJarRelease
+> Task :terminal:bundleLibCompileToJarRelease
+> Task :ui:bundleLibCompileToJarRelease
+> Task :web:bundleLibCompileToJarRelease
+> Task :workspace:bundleLibCompileToJarRelease
+> Task :app:javaPreCompileGithubRelease
+> Task :ai:prepareReleaseArtProfile
+> Task :common:prepareReleaseArtProfile
+> Task :document:prepareReleaseArtProfile
+> Task :material3:prepareReleaseArtProfile
+> Task :mediagen:prepareReleaseArtProfile
+> Task :oauth:prepareReleaseArtProfile
+> Task :search:prepareReleaseArtProfile
+> Task :speech:prepareReleaseArtProfile
+> Task :terminal:prepareReleaseArtProfile
+> Task :ui:prepareReleaseArtProfile
+> Task :web:prepareReleaseArtProfile
+> Task :workspace:prepareReleaseArtProfile
+> Task :app:packageGithubReleaseResources
+> Task :app:parseGithubReleaseLocalResources
+> Task :app:generateGithubReleaseRFile
+> Task :ai:mapReleaseSourceSetPaths
+> Task :ai:compileReleaseLibraryResources
+> Task :ai:writeReleaseAarMetadata
+> Task :common:writeReleaseAarMetadata
+> Task :document:writeReleaseAarMetadata
+> Task :material3:writeReleaseAarMetadata
+> Task :mediagen:writeReleaseAarMetadata
+> Task :oauth:writeReleaseAarMetadata
+> Task :search:writeReleaseAarMetadata
+> Task :speech:writeReleaseAarMetadata
+> Task :terminal:writeReleaseAarMetadata
+> Task :ui:writeReleaseAarMetadata
+> Task :web:writeReleaseAarMetadata
+> Task :workspace:writeReleaseAarMetadata
+> Task :app:mergeGithubReleaseArtProfile
+> Task :app:compileGithubReleaseNavigationResources
+> Task :app:checkGithubReleaseAarMetadata
+> Task :app:createGithubReleaseCompatibleScreenManifests
+> Task :ai:extractDeepLinksRelease
+> Task :ai:processReleaseManifest
+> Task :app:extractDeepLinksGithubRelease
+> Task :common:extractDeepLinksRelease
+> Task :common:processReleaseManifest
+> Task :document:extractDeepLinksRelease
+> Task :document:processReleaseManifest
+> Task :material3:extractDeepLinksRelease
+> Task :material3:processReleaseManifest
+> Task :mediagen:extractDeepLinksRelease
+> Task :mediagen:processReleaseManifest
+> Task :oauth:extractDeepLinksRelease
+> Task :oauth:processReleaseManifest
+> Task :search:extractDeepLinksRelease
+> Task :search:processReleaseManifest
+> Task :speech:extractDeepLinksRelease
+> Task :speech:processReleaseManifest
+> Task :terminal:extractDeepLinksRelease
+> Task :terminal:processReleaseManifest
+> Task :ui:extractDeepLinksRelease
+> Task :ui:processReleaseManifest
+> Task :web:extractDeepLinksRelease
+> Task :web:processReleaseManifest
+> Task :workspace:extractDeepLinksRelease
+> Task :workspace:processReleaseManifest
+
+> Task :ai:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:258:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:261:40 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:314:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:317:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:153:41 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:222:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:225:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt:111:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt:114:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:73:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:76:40 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:163:82 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:166:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:211:60 Redundant call of conversion method.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:225:82 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:296:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:350:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/ui/Message.kt:303:30 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/ui/Message.kt:304:30 'data class ToolResult : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/ui/Message.kt:305:30 'data object Search : UIMessagePart' is deprecated. Deprecated.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:26 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:37 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:141:20 'constructor(toolCallId: String, toolName: String, arguments: String, approvalState: ToolApprovalState = ..., metadata: JsonObject? = ...): UIMessagePart.ToolCall' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/ai/src/main/java/me/rerere/ai/util/ErrorParser.kt:46:9 'when' is exhaustive so 'else' is redundant here.
+
+> Task :app:checkGithubReleaseDuplicateClasses
+> Task :common:mapReleaseSourceSetPaths
+> Task :common:compileReleaseLibraryResources
+> Task :document:mapReleaseSourceSetPaths
+> Task :document:compileReleaseLibraryResources
+> Task :material3:mapReleaseSourceSetPaths
+> Task :material3:compileReleaseLibraryResources
+> Task :mediagen:mapReleaseSourceSetPaths
+> Task :mediagen:compileReleaseLibraryResources
+> Task :oauth:mapReleaseSourceSetPaths
+> Task :oauth:compileReleaseLibraryResources
+> Task :search:mapReleaseSourceSetPaths
+> Task :search:compileReleaseLibraryResources
+
+> Task :app:processGithubReleaseMainManifest
+/home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/AndroidManifest.xml:17:3-76 Warning:
+	Element uses-permission#android.permission.SYSTEM_ALERT_WINDOW at AndroidManifest.xml:17:3-76 duplicated with element declared at AndroidManifest.xml:6:5-78
+
+> Task :speech:mapReleaseSourceSetPaths
+> Task :speech:compileReleaseLibraryResources
+> Task :terminal:mapReleaseSourceSetPaths
+> Task :terminal:compileReleaseLibraryResources
+> Task :ui:mapReleaseSourceSetPaths
+> Task :ui:compileReleaseLibraryResources
+> Task :web:mapReleaseSourceSetPaths
+> Task :web:compileReleaseLibraryResources
+> Task :workspace:mapReleaseSourceSetPaths
+> Task :workspace:compileReleaseLibraryResources
+> Task :common:bundleLibRuntimeToJarRelease
+> Task :document:bundleLibRuntimeToJarRelease
+> Task :app:processGithubReleaseManifest
+> Task :material3:bundleLibRuntimeToJarRelease
+> Task :app:processGithubReleaseManifestForPackage
+> Task :oauth:bundleLibRuntimeToJarRelease
+> Task :mediagen:bundleLibRuntimeToJarRelease
+> Task :terminal:bundleLibRuntimeToJarRelease
+> Task :speech:bundleLibRuntimeToJarRelease
+> Task :web:bundleLibRuntimeToJarRelease
+> Task :ui:bundleLibRuntimeToJarRelease
+> Task :workspace:bundleLibRuntimeToJarRelease
+> Task :app:extractProguardFiles
+> Task :common:processReleaseJavaRes
+> Task :ai:processReleaseJavaRes
+> Task :material3:processReleaseJavaRes
+> Task :document:processReleaseJavaRes
+> Task :mediagen:processReleaseJavaRes
+> Task :oauth:processReleaseJavaRes
+> Task :terminal:processReleaseJavaRes NO-SOURCE
+> Task :speech:processReleaseJavaRes
+> Task :ui:processReleaseJavaRes
+> Task :workspace:processReleaseJavaRes
+> Task :web:processReleaseJavaRes
+> Task :ai:generateReleaseAssets UP-TO-DATE
+> Task :ai:mergeReleaseAssets
+> Task :app:generateGithubReleaseAssets UP-TO-DATE
+> Task :common:generateReleaseAssets UP-TO-DATE
+> Task :common:mergeReleaseAssets
+> Task :document:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeGithubReleaseStartupProfile
+> Task :material3:generateReleaseAssets UP-TO-DATE
+> Task :document:mergeReleaseAssets
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :material3:mergeReleaseAssets
+> Task :oauth:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:mergeReleaseAssets
+> Task :search:generateReleaseAssets UP-TO-DATE
+> Task :oauth:mergeReleaseAssets
+> Task :speech:generateReleaseAssets UP-TO-DATE
+> Task :search:mergeReleaseAssets
+> Task :terminal:generateReleaseAssets UP-TO-DATE
+> Task :speech:mergeReleaseAssets
+> Task :ui:generateReleaseAssets UP-TO-DATE
+> Task :ui:mergeReleaseAssets
+> Task :web:generateReleaseAssets UP-TO-DATE
+> Task :terminal:mergeReleaseAssets
+> Task :workspace:generateReleaseAssets UP-TO-DATE
+> Task :web:mergeReleaseAssets
+> Task :workspace:mergeReleaseAssets
+> Task :ai:extractProguardFiles
+> Task :common:createFullJarRelease
+> Task :common:extractProguardFiles
+> Task :ai:compileReleaseJavaWithJavac
+> Task :ai:bundleLibCompileToJarRelease
+> Task :common:generateReleaseLintModel
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :app:mergeGithubReleaseAssets
+
+> Task :app:mergeGithubReleaseResources
+/home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/res/values-zh/strings.xml:1782:2: Multiple substitutions specified in non-positional format of string resource string/setting_rp_custom_text_styling_desc. Did you mean to add the formatted="false" attribute?
+
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :common:prepareLintJarForPublish
+> Task :app:compressGithubReleaseAssets
+> Task :common:checkReleaseAarMetadata
+> Task :common:extractDeepLinksForAarRelease
+> Task :common:extractReleaseAnnotations
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:mergeReleaseJavaResource
+> Task :common:syncReleaseLibJars
+> Task :common:bundleReleaseLocalLintAar
+> Task :ai:generateReleaseLintVitalModel
+> Task :common:writeReleaseLintModelMetadata
+> Task :ai:prepareLintJarForPublish
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :document:createFullJarRelease
+> Task :document:extractProguardFiles
+> Task :document:generateReleaseLintModel
+> Task :document:prepareLintJarForPublish
+> Task :material3:createFullJarRelease
+> Task :material3:extractProguardFiles
+> Task :material3:generateReleaseLintModel
+> Task :material3:prepareLintJarForPublish
+> Task :mediagen:createFullJarRelease
+> Task :mediagen:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
+> Task :mediagen:prepareLintJarForPublish
+> Task :oauth:createFullJarRelease
+> Task :oauth:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
+> Task :oauth:prepareLintJarForPublish
+> Task :search:extractProguardFiles
+> Task :search:prepareLintJarForPublish
+> Task :speech:createFullJarRelease
+> Task :speech:extractProguardFiles
+> Task :speech:generateReleaseLintModel
+> Task :speech:prepareLintJarForPublish
+> Task :terminal:createFullJarRelease
+> Task :terminal:extractProguardFiles
+> Task :terminal:generateReleaseLintModel
+> Task :terminal:prepareLintJarForPublish
+> Task :ui:createFullJarRelease
+> Task :ui:extractProguardFiles
+> Task :ui:generateReleaseLintModel
+> Task :ui:prepareLintJarForPublish
+> Task :web:createFullJarRelease
+> Task :web:extractProguardFiles
+> Task :web:generateReleaseLintModel
+> Task :web:prepareLintJarForPublish
+> Task :workspace:createFullJarRelease
+> Task :workspace:extractProguardFiles
+> Task :workspace:generateReleaseLintModel
+> Task :workspace:prepareLintJarForPublish
+> Task :search:checkReleaseAarMetadata
+> Task :search:extractDeepLinksForAarRelease
+> Task :search:extractReleaseAnnotations
+> Task :ai:checkReleaseAarMetadata
+> Task :ai:extractDeepLinksForAarRelease
+> Task :ai:extractReleaseAnnotations
+> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
+> Task :ai:syncReleaseLibJars
+> Task :ai:bundleReleaseLocalLintAar
+> Task :web:checkReleaseAarMetadata
+> Task :web:extractDeepLinksForAarRelease
+> Task :web:extractReleaseAnnotations
+> Task :web:mergeReleaseConsumerProguardFiles
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars
+> Task :web:bundleReleaseLocalLintAar
+> Task :document:checkReleaseAarMetadata
+> Task :document:extractDeepLinksForAarRelease
+> Task :document:extractReleaseAnnotations
+> Task :document:mergeReleaseConsumerProguardFiles
+> Task :document:mergeReleaseJavaResource
+> Task :document:syncReleaseLibJars
+> Task :document:bundleReleaseLocalLintAar
+> Task :speech:checkReleaseAarMetadata
+> Task :speech:extractDeepLinksForAarRelease
+> Task :speech:extractReleaseAnnotations
+> Task :speech:mergeReleaseConsumerProguardFiles
+> Task :speech:mergeReleaseJavaResource
+> Task :speech:syncReleaseLibJars
+> Task :speech:bundleReleaseLocalLintAar
+> Task :mediagen:checkReleaseAarMetadata
+> Task :mediagen:extractDeepLinksForAarRelease
+> Task :mediagen:extractReleaseAnnotations
+> Task :mediagen:mergeReleaseConsumerProguardFiles
+> Task :mediagen:mergeReleaseJavaResource
+> Task :mediagen:syncReleaseLibJars
+> Task :mediagen:bundleReleaseLocalLintAar
+> Task :material3:checkReleaseAarMetadata
+> Task :material3:extractDeepLinksForAarRelease
+> Task :material3:extractReleaseAnnotations
+> Task :material3:mergeReleaseConsumerProguardFiles
+> Task :material3:mergeReleaseJavaResource
+> Task :material3:syncReleaseLibJars
+> Task :material3:bundleReleaseLocalLintAar
+> Task :ui:checkReleaseAarMetadata
+> Task :ui:extractDeepLinksForAarRelease
+> Task :ui:extractReleaseAnnotations
+> Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:mergeReleaseJavaResource
+> Task :ui:syncReleaseLibJars
+> Task :ui:bundleReleaseLocalLintAar
+> Task :workspace:checkReleaseAarMetadata
+> Task :workspace:extractDeepLinksForAarRelease
+> Task :workspace:extractReleaseAnnotations
+> Task :workspace:mergeReleaseConsumerProguardFiles
+> Task :workspace:mergeReleaseJavaResource
+> Task :workspace:syncReleaseLibJars
+> Task :workspace:bundleReleaseLocalLintAar
+> Task :terminal:checkReleaseAarMetadata
+> Task :terminal:extractDeepLinksForAarRelease
+> Task :terminal:extractReleaseAnnotations
+> Task :terminal:mergeReleaseConsumerProguardFiles
+> Task :terminal:mergeReleaseJavaResource
+> Task :terminal:syncReleaseLibJars
+> Task :terminal:bundleReleaseLocalLintAar
+> Task :oauth:checkReleaseAarMetadata
+> Task :oauth:extractDeepLinksForAarRelease
+> Task :oauth:extractReleaseAnnotations
+> Task :oauth:mergeReleaseConsumerProguardFiles
+
+> Task :search:compileReleaseKotlin
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/GrokSearchService.kt:136:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/LinkUpService.kt:107:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/LinkUpService.kt:151:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/MetasoSearchService.kt:76:44 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/MetasoSearchService.kt:97:46 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/PerplexitySearchService.kt:117:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/RikkaHubSearchService.kt:85:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/SearXNGService.kt:114:46 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/ZhipuSearchService.kt:75:44 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/rikkahub-momo/rikkahub-momo/search/src/main/java/me/rerere/search/ZhipuSearchService.kt:95:38 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+
+> Task :oauth:mergeReleaseJavaResource
+> Task :oauth:syncReleaseLibJars
+> Task :oauth:bundleReleaseLocalLintAar
+> Task :ai:writeReleaseLintModelMetadata
+> Task :search:compileReleaseJavaWithJavac NO-SOURCE
+> Task :search:mergeReleaseGeneratedProguardFiles
+> Task :search:exportReleaseConsumerProguardFiles
+> Task :app:processGithubReleaseResources
+> Task :search:bundleLibRuntimeToJarRelease
+> Task :search:bundleLibCompileToJarRelease
+> Task :search:processReleaseJavaRes
+> Task :search:createFullJarRelease
+> Task :search:generateReleaseLintModel
+> Task :search:mergeReleaseConsumerProguardFiles
+> Task :search:mergeReleaseJavaResource
+> Task :search:syncReleaseLibJars
+> Task :search:bundleReleaseLocalLintAar
+> Task :common:lintVitalAnalyzeRelease
+> Task :document:writeReleaseLintModelMetadata
+> Task :document:lintVitalAnalyzeRelease
+> Task :material3:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
+> Task :material3:lintVitalAnalyzeRelease
+> Task :mediagen:writeReleaseLintModelMetadata
+> Task :mediagen:lintVitalAnalyzeRelease
+> Task :oauth:writeReleaseLintModelMetadata
+> Task :oauth:lintVitalAnalyzeRelease
+> Task :search:writeReleaseLintModelMetadata
+> Task :speech:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
+> Task :terminal:lintVitalAnalyzeRelease
+> Task :terminal:writeReleaseLintModelMetadata
+> Task :search:lintVitalAnalyzeRelease
+> Task :ui:writeReleaseLintModelMetadata
+> Task :web:lintVitalAnalyzeRelease
+> Task :web:writeReleaseLintModelMetadata
+> Task :speech:lintVitalAnalyzeRelease
+> Task :workspace:writeReleaseLintModelMetadata
+> Task :common:generateReleaseLintVitalModel
+> Task :document:generateReleaseLintVitalModel
+> Task :material3:generateReleaseLintVitalModel
+> Task :mediagen:generateReleaseLintVitalModel
+> Task :oauth:generateReleaseLintVitalModel
+> Task :search:generateReleaseLintVitalModel
+> Task :speech:generateReleaseLintVitalModel
+> Task :terminal:generateReleaseLintVitalModel
+> Task :ui:generateReleaseLintVitalModel
+> Task :web:generateReleaseLintVitalModel
+> Task :workspace:generateReleaseLintVitalModel
+> Task :app:collectGithubReleaseDependencies
+> Task :app:sdkGithubReleaseDependencyData
+> Task :app:validateSigningGithubRelease
+> Task :app:writeGithubReleaseAppMetadata
+> Task :app:writeGithubReleaseSigningConfigVersions
+> Task :workspace:lintVitalAnalyzeRelease
+> Task :ui:lintVitalAnalyzeRelease
+> Task :app:compileGithubReleaseKotlin
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageTools.kt:540:84 Unresolved reference 'isPending'.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt:205:13 No value passed for parameter 'canContinue'.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt:205:13 No value passed for parameter 'onContinueClick'.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:318:49 No value passed for parameter 'onCreateFolder'.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:325:25 Argument already passed for this parameter.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:1005:5 Conflicting declarations:
+onCreateFolder: () -> Unit
+onCreateFolder: (String) -> Unit
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:1013:5 Conflicting declarations:
+onCreateFolder: () -> Unit
+onCreateFolder: (String) -> Unit
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:1069:42 Argument type mismatch: actual type is '(String) -> Unit', but '() -> Unit' was expected.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt:209:45 Argument type mismatch: actual type is 'String', but 'WorkspaceError?' was expected.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt:214:33 Argument type mismatch: actual type is 'String', but 'WorkspaceError?' was expected.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt:233:49 Argument type mismatch: actual type is 'String', but 'WorkspaceError?' was expected.
+e: file:///home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt:543:33 Argument type mismatch: actual type is 'String', but 'WorkspaceError?' was expected.
+
+> Task :app:compileGithubReleaseKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797880781993.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/rikkahub-momo/rikkahub-momo/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'isPending'.
+         Location: /home/runner/work/rikkahub-momo/rikkahub-momo/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageTools.kt line 540
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+	at org.gradle.workers.internal.DefaultWorkerExecutor$WorkItemExecution.waitForCompletion(DefaultWorkerExecutor.java:278)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$2(DefaultAsyncWorkTracker.java:132)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withoutLocksBlocking$3(DefaultWorkerLeaseService.java:410)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocksBlocking(DefaultWorkerLeaseService.java:405)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:255)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:237)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$3(DefaultAsyncWorkTracker.java:128)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.resources.AbstractResourceLockRegistry.whileDisallowingLockChanges(AbstractResourceLockRegistry.java:50)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.whileDisallowingProjectLockChanges(DefaultWorkerLeaseService.java:260)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:127)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:93)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForAll(DefaultAsyncWorkTracker.java:79)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForCompletion(DefaultAsyncWorkTracker.java:67)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:267)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Unresolved reference 'isPending'.
+	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
+	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:68)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:64)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:61)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:102)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:61)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:58)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:191)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$500(DefaultConditionalExecutionQueue.java:112)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:168)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:135)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:163)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:125)
+	... 2 more
+
+
+BUILD FAILED in 3m 48s
+498 actionable tasks: 498 executed
+Configuration cache entry stored.
