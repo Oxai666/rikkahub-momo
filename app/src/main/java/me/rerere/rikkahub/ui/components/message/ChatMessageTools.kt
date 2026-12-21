@@ -318,7 +318,15 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = renderer.title(context),
-                    style = stepLabelTextStyle,
+                    style = if (style == ChainOfThoughtStyle.TEXT) {
+                        stepLabelTextStyle
+                    } else {
+                        MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 19.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    },
                     color = stepLabelColor(failed = failed),
                     modifier = Modifier.shimmer(isLoading = loading),
                     maxLines = stepLabelMaxLines,
