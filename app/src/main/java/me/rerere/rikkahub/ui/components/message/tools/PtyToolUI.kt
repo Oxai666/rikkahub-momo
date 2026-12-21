@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -25,6 +26,9 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.utils.jsonPrimitiveOrNull
+
+/** 摘要最多显示的行数（与上游工具摘要一样用 maxLines + Ellipsis，不做硬裁） */
+private const val SUMMARY_MAX_LINES = 4
 
 /**
  * Compact chat cards for the four root PTY tools. The card is deliberately read-only: opening
@@ -46,13 +50,13 @@ internal abstract class PtyToolUI(
     override fun Summary(context: ToolUIContext) {
         val text = resultText(context)
         if (text.isBlank()) return
-        val lines = text.lineSequence().toList()
-        val preview = lines.take(4).joinToString("\n") + if (lines.size > 4) "\n…" else ""
         Text(
-            text = preview,
+            text = text,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
+            maxLines = SUMMARY_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 
