@@ -1403,12 +1403,6 @@ private fun WorkspacePathBar(
                 // 路径太长时省略开头，当前所在的目录始终看得到
                 overflow = TextOverflow.StartEllipsis,
             )
-            FilledTonalIconButton(onClick = onCreateFolder) {
-                Icon(
-                    HugeIcons.FolderAdd,
-                    contentDescription = stringResource(R.string.chat_page_create_folder),
-                )
-            }
         }
     }
 }
