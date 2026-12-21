@@ -107,8 +107,6 @@ class RikkaHubApp : Application() {
             Log.e(TAG, "Backup restore rolled back", e)
             Toast.makeText(this, "备份恢复失败，已保留原数据。请重新导入备份。", Toast.LENGTH_LONG).show()
         }
-        // 计划检查表只属于正在跑的那一轮：新进程启动时清掉上个进程留下的，避免重进对话闪一下旧计划
-        me.rerere.rikkahub.data.plan.PlanStore.clearAll()
         startKoin {
             androidLogger()
             androidContext(this@RikkaHubApp)

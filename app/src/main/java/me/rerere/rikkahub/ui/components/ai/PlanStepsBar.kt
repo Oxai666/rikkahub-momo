@@ -68,6 +68,7 @@ fun PlanStepsBar(
 
     // 不做「全部完成 3 秒自动隐藏」：AI 更新计划后表突然消失很迷惑；
     // 回合结束时 ChatService 会清掉 PlanStore，已覆盖「任务结束不残留」。
+    // 计划落盘（PlanStore），划掉 App 重进后还在，不用重新调 update_plan。
     AnimatedVisibility(visible = !plan.isEmpty) {
         Surface(
             modifier = modifier.fillMaxWidth(),

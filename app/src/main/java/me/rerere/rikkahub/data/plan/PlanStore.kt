@@ -15,9 +15,9 @@ import java.util.concurrent.ConcurrentHashMap
  * 持久化用 JSON 文件（`files/agent-state/plans.json`），跟 [me.rerere.rikkahub.data.goal.GoalStore]
  * 一个思路：数据量小（最多 12 步），走 Room 要加 entity + Migration 不值当。
  *
- * 计划是「当前这一轮任务的进度检查表」，不是长期数据：一轮生成结束（ChatService.runTurn
- * 收尾）就清掉；进程被杀留下的残留在 App 启动时用 [clearAll] 一次清空——否则重进对话
- * 会先冒出上一轮的检查表，过几秒才自己消失。
+ * 计划是「当前任务的进度检查表」：跨回合保留（AI 刚 update_plan 完这一轮就结束的情况
+ * 很常见），全部步骤 completed 时 ChatService.runTurn 收尾才清掉；进程被杀、重进 App
+ * 后从磁盘读回来接着显示。会话被删除时由 ChatService.deleteConversation 清掉。
  */
 object PlanStore {
 
@@ -90,19 +90,6 @@ object PlanStore {
     fun clear(conversationId: String) {
         plans.remove(conversationId)
         flowOf(conversationId).value = PlanSnapshot()
-        persist()
-    }
-
-    /**
-     * 清空所有会话的计划。
-     *
-     * App 启动时调一次：新进程里没有任何回合在跑，上一进程留下的检查表不该再显示
-     * （以前会先冒出来、等 3 秒 doneShown 才消失，重进对话每次都闪一下）。
-     */
-    fun clearAll() {
-        if (plans.isEmpty()) return
-        plans.clear()
-        flows.values.forEach { it.value = PlanSnapshot() }
         persist()
     }
 }
