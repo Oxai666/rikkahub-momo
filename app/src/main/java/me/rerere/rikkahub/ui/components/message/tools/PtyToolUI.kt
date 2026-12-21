@@ -46,8 +46,10 @@ internal abstract class PtyToolUI(
     override fun Summary(context: ToolUIContext) {
         val text = resultText(context)
         if (text.isBlank()) return
+        val lines = text.lineSequence().toList()
+        val preview = lines.take(4).joinToString("\n") + if (lines.size > 4) "\n…" else ""
         Text(
-            text = text.lineSequence().take(8).joinToString("\n"),
+            text = preview,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),

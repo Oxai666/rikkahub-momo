@@ -95,6 +95,7 @@ import me.rerere.rikkahub.data.model.withTranslation
 import me.rerere.rikkahub.data.model.withoutConversationFields
 import me.rerere.rikkahub.data.model.withoutUnresumableToolCalls
 import me.rerere.rikkahub.data.plan.CollaborationMode
+import me.rerere.rikkahub.data.plan.PlanStepStatus
 import me.rerere.rikkahub.data.plan.PlanStore
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.FolderRepository
@@ -1019,8 +1020,15 @@ class ChatService(
             // 这一轮结束了，把 update_plan 留在输入框上方的检查表收掉；
             // 不然任务做完它还在，杀后台重进对话还会先冒出来闪一下再消失。
             // 等待审批不算结束（那一步还在等用户点允许），保留。
-            if (reason !is AgentFinishReason.AwaitingApproval) {
-                PlanStore.clear(conversationId.toString())
+            // 例外：Plan 模式产出的未完成提纲要留着给用户看，否则模型刚 update_plan
+            // 完回合结束就立刻被清掉，计划表永远不会出现。
+            val planKey = conversationId.toString()
+            val planSnapshot = PlanStore.latest(planKey)
+            val keepPlanOutline = CollaborationMode.fromSerialName(turn.assistant.collaborationMode).isPlan &&
+                planSnapshot.steps.isNotEmpty() &&
+                planSnapshot.steps.any { it.status != PlanStepStatus.COMPLETED }
+            if (reason !is AgentFinishReason.AwaitingApproval && !keepPlanOutline) {
+                PlanStore.clear(planKey)
             }
             // 等待审批时这一轮还没结束，标题、建议和记忆整理等审批之后再做
             if (reason !is AgentFinishReason.AwaitingApproval) {
