@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,12 +65,19 @@ fun PlanStepsBar(
     val context = LocalContext.current
     val allDone = !plan.isEmpty && plan.steps.all { it.status == PlanStepStatus.COMPLETED }
     val planKey = plan.steps.joinToString("|") { "${it.index}:${it.step}" }
+    var doneShown by rememberSaveable(planKey) { mutableStateOf(false) }
     var expanded by rememberSaveable(planKey) { mutableStateOf(false) }
 
-    // 不做「全部完成 3 秒自动隐藏」：AI 更新计划后表突然消失很迷惑；
-    // 回合结束时 ChatService 会清掉 PlanStore，已覆盖「任务结束不残留」。
-    // 计划落盘（PlanStore），划掉 App 重进后还在，不用重新调 update_plan。
-    AnimatedVisibility(visible = !plan.isEmpty) {
+    // 全部完成后停 3 秒自动收起，避免一直占着输入区。
+    // 计划本身仍留在 PlanStore 里（跨回合、跨重启都在），这里只是不再显示。
+    LaunchedEffect(allDone, planKey) {
+        if (allDone && !doneShown) {
+            kotlinx.coroutines.delay(3_000L)
+            doneShown = true
+        }
+    }
+
+    AnimatedVisibility(visible = !plan.isEmpty && !(allDone && doneShown)) {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = AppShapes.CardMedium,
