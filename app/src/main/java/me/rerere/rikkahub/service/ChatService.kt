@@ -1017,17 +1017,15 @@ class ChatService(
             }
 
             val reason = checkNotNull(finishReason)
-            // 这一轮结束了，把 update_plan 留在输入框上方的检查表收掉；
-            // 不然任务做完它还在，杀后台重进对话还会先冒出来闪一下再消失。
-            // 等待审批不算结束（那一步还在等用户点允许），保留。
-            // 例外：Plan 模式产出的未完成提纲要留着给用户看，否则模型刚 update_plan
-            // 完回合结束就立刻被清掉，计划表永远不会出现。
+            // 计划表跨回合保留：AI 刚 update_plan 完常常只是这一轮说完一句话（比如问用户
+            // 有没有看到计划表），下一轮继续推进；回合结束就清掉会让它一闪就没。
+            // 只有整个计划所有步骤都 completed 了才收掉，避免任务完成后残留；
+            // 等待审批也不算结束，保留。
             val planKey = conversationId.toString()
             val planSnapshot = PlanStore.latest(planKey)
-            val keepPlanOutline = CollaborationMode.fromSerialName(turn.assistant.collaborationMode).isPlan &&
-                planSnapshot.steps.isNotEmpty() &&
-                planSnapshot.steps.any { it.status != PlanStepStatus.COMPLETED }
-            if (reason !is AgentFinishReason.AwaitingApproval && !keepPlanOutline) {
+            val planCompleted = planSnapshot.steps.isNotEmpty() &&
+                planSnapshot.steps.all { it.status == PlanStepStatus.COMPLETED }
+            if (reason !is AgentFinishReason.AwaitingApproval && planCompleted) {
                 PlanStore.clear(planKey)
             }
             // 等待审批时这一轮还没结束，标题、建议和记忆整理等审批之后再做
