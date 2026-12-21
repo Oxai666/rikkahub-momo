@@ -220,6 +220,8 @@ fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null, as
                 errors = errors,
                 onDismissError = { vm.dismissError(it) },
                 onClearAllErrors = { vm.clearAllErrors() },
+                canContinue = canContinue,
+                onContinueClick = { vm.continueGeneration() },
             )
         }
 

@@ -205,13 +205,18 @@ class WorkspaceDetailVM(
 
     private fun createEntry(rawName: String, isDirectory: Boolean) {
         val name = rawName.trim()
-        validateEntryName(name)?.let { message ->
-            _state.update { it.copy(error = message) }
+        validateEntryName(name)?.let { error ->
+            _state.update { it.copy(error = error) }
             return
         }
         if (state.value.entries.any { it.name == name }) {
             _state.update {
-                it.copy(error = context.getString(R.string.workspace_detail_rename_exists, name))
+                it.copy(
+                    error = WorkspaceError(
+                        R.string.workspace_detail_rename_exists,
+                        context.getString(R.string.workspace_detail_rename_exists, name),
+                    )
+                )
             }
             return
         }
@@ -230,18 +235,21 @@ class WorkspaceDetailVM(
                 refresh()
             }.onFailure { error ->
                 if (error is CancellationException) return@onFailure
-                _state.update { it.copy(error = error.message ?: "新建失败") }
+                _state.update { it.copy(error = error.toWorkspaceError(R.string.workspace_detail_create_folder_failed)) }
             }
         }
     }
 
-    private fun validateEntryName(name: String): String? = when {
+    private fun validateEntryName(name: String): WorkspaceError? = when {
         name.isBlank() || name == "." || name == ".." ->
-            context.getString(R.string.workspace_detail_rename_empty)
+            WorkspaceError(R.string.workspace_detail_rename_empty)
         name.any { it in ILLEGAL_NAME_CHARS } ->
-            context.getString(
+            WorkspaceError(
                 R.string.workspace_detail_rename_invalid,
-                ILLEGAL_NAME_CHARS.toList().joinToString(" "),
+                context.getString(
+                    R.string.workspace_detail_rename_invalid,
+                    ILLEGAL_NAME_CHARS.toList().joinToString(" "),
+                ),
             )
         else -> null
     }
@@ -540,7 +548,7 @@ class WorkspaceDetailVM(
                 _state.update {
                     it.copy(
                         workspace = current,
-                        error = error.message ?: "工作区挂载不可用",
+                        error = error.toWorkspaceError(R.string.workspace_detail_load_failed),
                     )
                 }
                 return@launch

@@ -537,7 +537,7 @@ private fun ChainOfThoughtScope.AskUserToolStep(
     val firstQuestion = questions.firstOrNull()?.question ?: "..."
 
     // 等待回答时必须展开，否则看不到问题和输入框
-    var expanded by remember { mutableStateOf(style == ChainOfThoughtStyle.CARD || isPending) }
+    var expanded by remember { mutableStateOf(style == ChainOfThoughtStyle.CARD || isWaitingForAnswer) }
 
     ControlledChainOfThoughtStep(
         expanded = expanded,

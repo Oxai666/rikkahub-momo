@@ -121,7 +121,6 @@ import me.rerere.hugeicons.stroke.FileView
 import me.rerere.hugeicons.stroke.CloudServer
 import me.rerere.hugeicons.stroke.FingerPrint
 import me.rerere.hugeicons.stroke.Folder01
-import me.rerere.hugeicons.stroke.FolderAdd
 import me.rerere.hugeicons.stroke.FolderOpen
 import me.rerere.hugeicons.stroke.PencilEdit01
 import me.rerere.hugeicons.stroke.Refresh01
@@ -189,7 +188,6 @@ fun WorkspaceDetailPage(id: String) {
     val scope = rememberCoroutineScope()
     var deleteTarget by remember { mutableStateOf<WorkspaceFileEntry?>(null) }
     var showInstallDialog by remember { mutableStateOf(false) }
-    var showCreateFolderDialog by remember { mutableStateOf(false) }
     var previewImageUri by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(
@@ -322,7 +320,6 @@ fun WorkspaceDetailPage(id: String) {
                         onCreateFolder = vm::createFolder,
                         onSelectArea = vm::selectArea,
                         onGoUp = vm::goUp,
-                        onCreateFolder = { showCreateFolderDialog = true },
                         onResolveImage = { entry, area -> vm.resolveImageFile(entry, area) },
                         onOpen = { entry ->
                             when {
@@ -411,15 +408,6 @@ fun WorkspaceDetailPage(id: String) {
         )
     }
 
-    if (showCreateFolderDialog) {
-        CreateFolderDialog(
-            onDismiss = { showCreateFolderDialog = false },
-            onConfirm = { name ->
-                vm.createDirectory(name)
-                showCreateFolderDialog = false
-            },
-        )
-    }
 
     state.workspace?.let { workspace ->
         if (showInstallDialog) {
@@ -958,51 +946,11 @@ private fun TransferResultDialog(
 }
 
 @Composable
-private fun CreateFolderDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var input by rememberSaveable { mutableStateOf("") }
-    val name = input.trim()
-    // 只在当前目录下建一层, 不接受路径
-    val invalid = name == "." || name == ".." || name.any { it == '/' || it == '\\' }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_page_create_folder)) },
-        text = {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.chat_page_folder_name)) },
-                isError = invalid,
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(name) },
-                enabled = name.isNotEmpty() && !invalid,
-            ) {
-                Text(stringResource(R.string.common_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_cancel))
-            }
-        },
-    )
-}
-
-@Composable
 private fun WorkspaceFilesPage(
     state: WorkspaceDetailState,
     isActive: Boolean,
     onSelectArea: (WorkspaceStorageArea) -> Unit,
     onGoUp: () -> Unit,
-    onCreateFolder: () -> Unit,
     onResolveImage: suspend (WorkspaceFileEntry, WorkspaceStorageArea) -> File?,
     onOpen: (WorkspaceFileEntry) -> Unit,
     onDelete: (WorkspaceFileEntry) -> Unit,
@@ -1066,7 +1014,6 @@ private fun WorkspaceFilesPage(
                         path = state.path,
                         canGoUp = state.path.isNotBlank(),
                         onGoUp = onGoUp,
-                        onCreateFolder = onCreateFolder,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1429,7 +1376,6 @@ private fun WorkspacePathBar(
     path: String,
     canGoUp: Boolean,
     onGoUp: () -> Unit,
-    onCreateFolder: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
