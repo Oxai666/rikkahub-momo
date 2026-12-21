@@ -190,6 +190,22 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// 旧版 room.schemaLocation 同时充当 schema 输入/输出目录；Gradle 并行会同时跑
+// github/play 两个 flavor 的 KSP 任务，在新增 schema 文件（如 39.json）时互相读写同一文件导致截断。
+// 同模块内按任务名串行执行 KSP 任务，避免并发写坏 schema。
+gradle.projectsEvaluated {
+    val kspTasks = tasks.names
+        .filter { it.startsWith("ksp") && it.endsWith("Kotlin") }
+        .sorted()
+    kspTasks.forEachIndexed { index, taskName ->
+        if (index > 0) {
+            tasks.named(taskName) {
+                mustRunAfter(*kspTasks.take(index).toTypedArray())
+            }
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
