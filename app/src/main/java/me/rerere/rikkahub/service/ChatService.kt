@@ -95,7 +95,6 @@ import me.rerere.rikkahub.data.model.withTranslation
 import me.rerere.rikkahub.data.model.withoutConversationFields
 import me.rerere.rikkahub.data.model.withoutUnresumableToolCalls
 import me.rerere.rikkahub.data.plan.CollaborationMode
-import me.rerere.rikkahub.data.plan.PlanStepStatus
 import me.rerere.rikkahub.data.plan.PlanStore
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.FolderRepository
@@ -1017,17 +1016,8 @@ class ChatService(
             }
 
             val reason = checkNotNull(finishReason)
-            // 计划表跨回合保留：AI 刚 update_plan 完常常只是这一轮说完一句话（比如问用户
-            // 有没有看到计划表），下一轮继续推进；回合结束就清掉会让它一闪就没。
-            // 只有整个计划所有步骤都 completed 了才收掉，避免任务完成后残留；
-            // 等待审批也不算结束，保留。
-            val planKey = conversationId.toString()
-            val planSnapshot = PlanStore.latest(planKey)
-            val planCompleted = planSnapshot.steps.isNotEmpty() &&
-                planSnapshot.steps.all { it.status == PlanStepStatus.COMPLETED }
-            if (reason !is AgentFinishReason.AwaitingApproval && planCompleted) {
-                PlanStore.clear(planKey)
-            }
+            // 计划表不随回合结束清（回到 41909cfa 之前的语义）：AI 更新完计划表就留着，
+            // 只在 update_plan 传空数组、新计划覆盖、或删会话时变；等待审批也不影响它。
             // 等待审批时这一轮还没结束，标题、建议和记忆整理等审批之后再做
             if (reason !is AgentFinishReason.AwaitingApproval) {
                 sessionManager.launchWithSession(conversationId) { generateTitle(conversationId) }
@@ -1038,12 +1028,9 @@ class ChatService(
             maybeContinueGoal(session, reason, settings)
             return TurnResult.Finished(reason)
         } catch (e: CancellationException) {
-            // 用户手动停止也算这一轮结束，检查表一起收掉
-            PlanStore.clear(conversationId.toString())
             appEventBus.tryEmit(AppEvent.ChatGenerationEnded(conversationId, senderName, null))
             throw e
         } catch (e: InvalidMcpServerNamesException) {
-            PlanStore.clear(conversationId.toString())
             session.lastRunInterrupted = true
             session.inbox.pause()
             addError(
@@ -1054,7 +1041,6 @@ class ChatService(
             )
             return TurnResult.Failed
         } catch (e: Exception) {
-            PlanStore.clear(conversationId.toString())
             // 兜底取消 Live Update 通知（生成开始前失败时上面的 finally 不会执行）
             appEventBus.tryEmit(AppEvent.ChatGenerationEnded(conversationId, senderName, null))
             session.lastRunInterrupted = true
@@ -1065,7 +1051,6 @@ class ChatService(
             Logging.log(TAG, e.stackTraceToString())
             return TurnResult.Failed
         } catch (e: OutOfMemoryError) {
-            PlanStore.clear(conversationId.toString())
             // 组装请求体时一次性分配上百 MB（多张大图的 base64）会 OOM。它不是 Exception，
             // 不接住就只会落到 AppScope 打日志，界面看不到任何错误 (#2365)。
             // 抛出后那块大分配已随栈展开释放，可以继续运行
