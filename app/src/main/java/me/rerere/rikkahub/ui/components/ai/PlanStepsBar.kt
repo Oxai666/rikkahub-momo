@@ -76,7 +76,8 @@ fun PlanStepsBar(
         if (allDone && !doneShown) {
             kotlinx.coroutines.delay(3_000L)
             doneShown = true
-            onCompletedHidden()
+            // 落盘别占主线程
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onCompletedHidden() }
         }
     }
 

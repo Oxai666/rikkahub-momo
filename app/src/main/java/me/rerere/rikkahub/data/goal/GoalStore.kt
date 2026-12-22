@@ -75,7 +75,13 @@ object GoalStore {
     private fun persist() {
         val file = storeFile() ?: return
         runCatching {
-            file.writeText(json.encodeToString(HashMap(goals)))
+            // 先写临时文件再改名：写到一半被杀不会留下半截 JSON
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            tmp.writeText(json.encodeToString(HashMap(goals)))
+            if (!tmp.renameTo(file)) {
+                file.delete()
+                tmp.renameTo(file)
+            }
         }.onFailure {
             Log.w(TAG, "persist failed", it)
         }

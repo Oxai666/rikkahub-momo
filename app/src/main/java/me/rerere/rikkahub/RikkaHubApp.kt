@@ -93,8 +93,6 @@ class RikkaHubApp : Application() {
             }.getOrNull() ?: me.rerere.ai.provider.KeyPoolStrategy.STICKY_UNTIL_FAILURE
         }
         me.rerere.rikkahub.data.ai.tools.local.AgentWorkspace.init(this)
-        me.rerere.rikkahub.data.goal.GoalStore.init(this)
-        me.rerere.rikkahub.data.plan.PlanStore.init(this)
         // Restore files and settings before eager Koin singletons or workers can access them.
         try {
             val restored = runBlocking(Dispatchers.IO) {
@@ -107,6 +105,9 @@ class RikkaHubApp : Application() {
             Log.e(TAG, "Backup restore rolled back", e)
             Toast.makeText(this, "备份恢复失败，已保留原数据。请重新导入备份。", Toast.LENGTH_LONG).show()
         }
+        // 备份恢复会整包替换 files/agent-state 下的 json，这两个内存缓存必须放到恢复之后再读
+        me.rerere.rikkahub.data.goal.GoalStore.init(this)
+        me.rerere.rikkahub.data.plan.PlanStore.init(this)
         startKoin {
             androidLogger()
             androidContext(this@RikkaHubApp)

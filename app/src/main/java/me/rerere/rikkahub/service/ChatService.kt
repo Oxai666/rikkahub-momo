@@ -1691,7 +1691,7 @@ class ChatService(
         }
         sessionManager.removeIfIdle(session)
         draftStore.discard(conversationId)
-        PlanStore.clear(conversationId.toString())
+        withContext(Dispatchers.IO) { PlanStore.clear(conversationId.toString()) }
         _conversationDeletedFlow.emit(conversationId)
         // 后台命令随会话一起终止, 撤销删除也不会恢复; 终止要等宽限期, 不阻塞删除
         appScope.launch { backgroundShellManager.killConversation(conversationId) }
