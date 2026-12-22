@@ -61,19 +61,22 @@ import me.rerere.rikkahub.utils.writeClipboardText
 fun PlanStepsBar(
     plan: PlanSnapshot,
     modifier: Modifier = Modifier,
+    onCompletedHidden: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val allDone = !plan.isEmpty && plan.steps.all { it.status == PlanStepStatus.COMPLETED }
     val planKey = plan.steps.joinToString("|") { "${it.index}:${it.step}" }
-    var doneShown by rememberSaveable(planKey) { mutableStateOf(false) }
+    // 隐藏状态跟着快照走：重启后 completedHidden 已经是 true 就直接不显示
+    var doneShown by rememberSaveable(plan.updatedAtMs) { mutableStateOf(plan.completedHidden) }
     var expanded by rememberSaveable(planKey) { mutableStateOf(false) }
 
     // 全部完成后停 3 秒自动收起，避免一直占着输入区。
-    // 计划本身仍留在 PlanStore 里（跨回合、跨重启都在），这里只是不再显示。
-    LaunchedEffect(allDone, planKey) {
+    // 收起的结论记进 PlanStore（completedHidden），大退重进不会再冒出来闪 3 秒。
+    LaunchedEffect(allDone, plan.updatedAtMs, planKey) {
         if (allDone && !doneShown) {
             kotlinx.coroutines.delay(3_000L)
             doneShown = true
+            onCompletedHidden()
         }
     }
 

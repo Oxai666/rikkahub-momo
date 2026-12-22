@@ -328,7 +328,10 @@ fun ChatInput(
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PlanStepsBar(plan = currentPlan)
+            PlanStepsBar(
+                plan = currentPlan,
+                onCompletedHidden = { me.rerere.rikkahub.data.plan.PlanStore.markCompletedHidden(goalKey) },
+            )
 
             MessageQueuePanel(
                 state = messageQueue,

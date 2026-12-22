@@ -44,6 +44,8 @@ data class PlanSnapshot(
     val steps: List<PlanStep> = emptyList(),
     val explanation: String? = null,
     val updatedAtMs: Long = 0L,
+    /** 全部完成后那 3 秒自动隐藏已经走过了。落盘：重启后别再冒出来闪 3 秒。 */
+    val completedHidden: Boolean = false,
 ) {
     val isEmpty: Boolean get() = steps.isEmpty()
 

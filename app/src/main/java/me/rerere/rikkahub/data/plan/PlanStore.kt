@@ -87,6 +87,13 @@ object PlanStore {
         persist()
     }
 
+    /** 全部完成后 3 秒自动隐藏已经走过：记到盘上，大退重进后不再冒出来闪 3 秒 */
+    fun markCompletedHidden(conversationId: String) {
+        val current = plans[conversationId] ?: return
+        if (current.completedHidden) return
+        set(conversationId, current.copy(completedHidden = true))
+    }
+
     fun clear(conversationId: String) {
         plans.remove(conversationId)
         flowOf(conversationId).value = PlanSnapshot()
