@@ -792,11 +792,12 @@ private fun AssistantTextBlock(
  * 闭标签到了才变成「待确认」并给出执行 / 改一下 / 复制。
  */
 @Composable
-private fun ProposedPlanCard(
+internal fun ProposedPlanCard(
     plan: ProposedPlanParser.Parsed,
     onClickCitation: (String) -> Unit,
     onFillInput: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showActions: Boolean = true,
 ) {
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.primary
@@ -913,7 +914,7 @@ private fun ProposedPlanCard(
                     PlanSkeletonLine(0.45f)
                 }
             }
-            if (!plan.streaming) {
+            if (!plan.streaming && showActions) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

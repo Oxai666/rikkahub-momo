@@ -96,9 +96,11 @@ import me.rerere.common.android.appTempFolder
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.tools.MemoryToolNames
 import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.plan.ProposedPlanParser
 import me.rerere.rikkahub.data.datastore.findModelById
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.ui.components.message.MessagePartBlock
+import me.rerere.rikkahub.ui.components.message.ProposedPlanCard
 import me.rerere.rikkahub.ui.components.message.ThinkingStep
 import me.rerere.rikkahub.ui.components.message.ChatMessageServerToolStep
 import me.rerere.rikkahub.ui.components.message.groupMessageParts
@@ -407,8 +409,33 @@ private fun buildMarkdownExport(
         message.parts.forEach { part ->
             when (part) {
                 is UIMessagePart.Text -> {
-                    append(part.text)
-                    appendLine()
+                    // 助手正文里的 `<proposed_plan>` 方案卡：导出成 Markdown（标题 + 小节 + 编号步骤），
+                    // 不把原始标签原样倒出来
+                    val plan = if (message.role == MessageRole.ASSISTANT &&
+                        ProposedPlanParser.hasPlanBlock(part.text)
+                    ) {
+                        ProposedPlanParser.parse(part.text)
+                    } else {
+                        null
+                    }
+                    if (plan != null) {
+                        val spans = ProposedPlanParser.splitText(part.text)
+                        if (spans.before.isNotBlank()) {
+                            append(spans.before)
+                            appendLine()
+                            appendLine()
+                        }
+                        append(buildPlanMarkdown(plan))
+                        appendLine()
+                        if (spans.after.isNotBlank()) {
+                            appendLine()
+                            append(spans.after)
+                            appendLine()
+                        }
+                    } else {
+                        append(part.text)
+                        appendLine()
+                    }
                 }
 
                 is UIMessagePart.Image -> {
@@ -502,6 +529,41 @@ private fun buildMarkdownExport(
         appendLine()
     }
 }
+
+/** `<proposed_plan>` 方案卡导出成 Markdown：方案标题 + 小节标题 / 编号步骤 / 其余正文 */
+private fun buildPlanMarkdown(plan: ProposedPlanParser.Parsed): String = buildString {
+    val steps = plan.blocks.sumOf { block ->
+        if (block is ProposedPlanParser.Block.Steps) block.items.size else 0
+    }
+    append("**方案")
+    plan.title?.takeIf { it.isNotBlank() }?.let { append("：$it") }
+    append("**")
+    if (steps > 0) append("（共 $steps 步）")
+    appendLine()
+    appendLine()
+    plan.blocks.forEach { block ->
+        when (block) {
+            is ProposedPlanParser.Block.Heading -> {
+                append("## ")
+                appendLine(block.text)
+                appendLine()
+            }
+
+            is ProposedPlanParser.Block.Steps -> {
+                block.items.forEach { item ->
+                    append("${item.number}. ")
+                    appendLine(item.text.replace("\n", "\n   "))
+                }
+                appendLine()
+            }
+
+            is ProposedPlanParser.Block.Markdown -> {
+                appendLine(block.text.trim())
+                appendLine()
+            }
+        }
+    }
+}.trimEnd()
 
 private suspend fun writeImageExport(
     context: Context,
@@ -721,7 +783,35 @@ private fun ExportedChatMessage(
                                                 )
                                             }
                                         } else {
-                                            if (settings.displaySetting.showAssistantBubble) {
+                                            // 助手正文里有 `<proposed_plan>` 就按聊天页那样渲染方案卡
+                                            val plan = remember(part.text) {
+                                                if (ProposedPlanParser.hasPlanBlock(part.text)) {
+                                                    ProposedPlanParser.parse(part.text)
+                                                } else {
+                                                    null
+                                                }
+                                            }
+                                            if (plan != null) {
+                                                val planSpans = remember(part.text) {
+                                                    ProposedPlanParser.splitText(part.text)
+                                                }
+                                                Column(
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    if (planSpans.before.isNotBlank()) {
+                                                        MarkdownBlock(content = planSpans.before)
+                                                    }
+                                                    ProposedPlanCard(
+                                                        plan = plan,
+                                                        onClickCitation = {},
+                                                        onFillInput = {},
+                                                        showActions = false,
+                                                    )
+                                                    if (planSpans.after.isNotBlank()) {
+                                                        MarkdownBlock(content = planSpans.after)
+                                                    }
+                                                }
+                                            } else if (settings.displaySetting.showAssistantBubble) {
                                                 Card(
                                                     shape = MaterialTheme.shapes.medium,
                                                     colors = CardDefaults.cardColors(
