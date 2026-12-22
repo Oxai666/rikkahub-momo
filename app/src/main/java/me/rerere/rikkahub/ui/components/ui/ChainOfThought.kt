@@ -362,6 +362,15 @@ fun ChainOfThoughtScope.stepIconTint(
     ChainOfThoughtStyle.TEXT -> if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
 }
 
+/**
+ * 思考链里代码/输出小块的底色。
+ *
+ * 思考链卡片本身就是 primaryContainer 半透明紫，块里再用 surfaceContainer 会发白、和卡片割裂；
+ * 跟着主色容器走一层更深的半透明紫，深浅主题都能对上。
+ */
+@Composable
+fun chainContentBlockColor(): Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+
 /** 文本样式下把纯文本展开内容放进浅色圆角块，卡片样式直接展示 */
 @Composable
 fun ChainOfThoughtScope.StepContentBlock(content: @Composable () -> Unit) {
@@ -371,7 +380,7 @@ fun ChainOfThoughtScope.StepContentBlock(content: @Composable () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(chainContentBlockColor())
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             content()
